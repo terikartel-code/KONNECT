@@ -68,6 +68,8 @@ export const AdminDashboard: React.FC = () => {
     adminDeletePost,
     adminDeleteStory,
     adminDeleteReel,
+    adminModerateConfession,
+    adminDeleteConfession,
     adminResolveReport,
     adminPublishBroadcast,
     adminDeleteAnnouncement,
@@ -108,7 +110,7 @@ export const AdminDashboard: React.FC = () => {
   const [newPassword, setNewPassword] = useState('konnect123');
 
   // Moderation tab state
-  const [modSubTab, setModSubTab] = useState<'reports' | 'posts' | 'stories' | 'reels'>('reports');
+  const [modSubTab, setModSubTab] = useState<'reports' | 'confessions' | 'posts' | 'stories' | 'reels'>('reports');
 
   // Broadcasts tab state
   const [broadcastTitle, setBroadcastTitle] = useState('');
@@ -128,6 +130,7 @@ export const AdminDashboard: React.FC = () => {
   const dailyActive = nonAdminUsers.filter((u) => u.isOnline && u.status === 'active').length + 342;
   const postsToday = state.posts.length + 18;
   const openReportsCount = state.reports.filter((r) => r.status === 'open').length;
+  const pendingConfessionsCount = state.confessions.filter((c) => c.status === 'pending').length;
   const verifiedCount = nonAdminUsers.filter((u) => u.isVerified).length;
 
   const maxLikes = Math.max(...state.dailyMetrics.map((d) => d.likes), 1);
@@ -141,7 +144,12 @@ export const AdminDashboard: React.FC = () => {
     { id: 'overview', label: 'Overview & Analytics', Icon: BarChart3 },
     { id: 'verification', label: 'Blue Tick & Badges', Icon: BadgeCheck },
     { id: 'users', label: 'User Management', Icon: Users },
-    { id: 'moderation', label: 'Moderation & Reports', Icon: Flag, badge: openReportsCount },
+    {
+      id: 'moderation',
+      label: 'Moderation & Reports',
+      Icon: Flag,
+      badge: openReportsCount + pendingConfessionsCount,
+    },
     { id: 'broadcasts', label: 'School Broadcasts', Icon: Megaphone },
     { id: 'controls', label: 'Platform Controls', Icon: Sliders },
   ];
@@ -219,11 +227,13 @@ export const AdminDashboard: React.FC = () => {
     <div className="flex flex-col h-full justify-between p-4">
       <div className="space-y-6">
         <div className="px-2 pt-1 flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
-            <Shield className="w-5 h-5" />
-          </div>
+          <img
+            src="/assets/aistudio/_____________________________TikTok_b1222756.jfif"
+            alt="KONNECT"
+            className="w-9 h-9 rounded-full object-cover border border-zinc-300 dark:border-zinc-700 bg-black shrink-0"
+          />
           <div>
-            <div className="font-display font-extrabold text-base leading-tight">Konnect</div>
+            <div className="font-brand font-extrabold text-base leading-tight">KONNECT</div>
             <div className="text-xs text-zinc-500 dark:text-zinc-400">Admin Command</div>
           </div>
         </div>
@@ -783,7 +793,7 @@ export const AdminDashboard: React.FC = () => {
           {/* 4. CONTENT MODERATION & REPORTS QUEUE */}
           {activeTab === 'moderation' && (
             <div className="space-y-4">
-              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+              <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
                 <button
                   type="button"
                   onClick={() => setModSubTab('reports')}
@@ -794,6 +804,17 @@ export const AdminDashboard: React.FC = () => {
                   }`}
                 >
                   Reports Queue ({openReportsCount} open)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModSubTab('confessions')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                    modSubTab === 'confessions'
+                      ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                      : 'text-zinc-500'
+                  }`}
+                >
+                  Confessions Queue ({pendingConfessionsCount} pending)
                 </button>
                 <button
                   type="button"
@@ -919,6 +940,104 @@ export const AdminDashboard: React.FC = () => {
                         </div>
                       );
                     })
+                  )}
+                </div>
+              )}
+
+              {modSubTab === 'confessions' && (
+                <div className="space-y-3">
+                  {state.confessions.length === 0 ? (
+                    <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-10 text-center text-sm text-zinc-500">
+                      No confessions or Q&A submissions yet.
+                    </div>
+                  ) : (
+                    [...state.confessions]
+                      .sort((a, b) => {
+                        if (a.status === 'pending' && b.status !== 'pending') return -1;
+                        if (a.status !== 'pending' && b.status === 'pending') return 1;
+                        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+                      })
+                      .map((c) => {
+                        const author = state.users.find((u) => u.id === c.authorId);
+                        return (
+                          <div
+                            key={c.id}
+                            className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`font-semibold uppercase tracking-wide ${
+                                    c.status === 'pending'
+                                      ? 'text-amber-600 dark:text-amber-400'
+                                      : c.status === 'approved'
+                                        ? 'text-emerald-600 dark:text-emerald-400'
+                                        : 'text-rose-600 dark:text-rose-400'
+                                  }`}
+                                >
+                                  {c.status}
+                                </span>
+                                <span className="text-zinc-400">·</span>
+                                <span className="font-semibold uppercase">
+                                  {c.kind === 'qa' ? 'Campus Q&A' : 'Confession'}
+                                </span>
+                                <span className="text-zinc-400">·</span>
+                                <span className="text-zinc-500">{c.topic}</span>
+                                <span className="text-zinc-400">·</span>
+                                <span className="text-zinc-500">
+                                  Alias: <strong className="text-zinc-800 dark:text-zinc-200">{c.alias}</strong>
+                                </span>
+                              </div>
+                              <span className="text-zinc-500">
+                                Real Author:{' '}
+                                <strong className="text-zinc-800 dark:text-zinc-200">
+                                  @{author?.username || c.authorId}
+                                </strong>{' '}
+                                · {formatRelativeTime(c.createdAt)}
+                              </span>
+                            </div>
+
+                            <div className="rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-3 text-sm text-zinc-900 dark:text-zinc-100">
+                              {c.text}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                              {c.status !== 'approved' && (
+                                <button
+                                  type="button"
+                                  onClick={() => adminModerateConfession(c.id, 'approved')}
+                                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                                >
+                                  Approve & Publish
+                                </button>
+                              )}
+                              {c.status !== 'rejected' && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    adminModerateConfession(
+                                      c.id,
+                                      'rejected',
+                                      'Does not meet campus posting guidelines.'
+                                    )
+                                  }
+                                  className="px-3.5 py-2 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-xs font-semibold cursor-pointer"
+                                >
+                                  Reject
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => adminDeleteConfession(c.id)}
+                                className="px-3.5 py-2 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })
                   )}
                 </div>
               )}
@@ -1145,7 +1264,7 @@ export const AdminDashboard: React.FC = () => {
                     {
                       key: 'allowVoiceVideoCalls' as const,
                       title: 'Allow Voice & Video Calls',
-                      desc: 'Enable 1-on-1 and group audio/video calls across Konnect.',
+                      desc: 'Enable 1-on-1 and group audio/video calls across KONNECT.',
                     },
                     {
                       key: 'allowVoiceNotes' as const,
@@ -1160,7 +1279,7 @@ export const AdminDashboard: React.FC = () => {
                     {
                       key: 'signupsOpen' as const,
                       title: 'New Student Signups Open',
-                      desc: 'Allow new students to register via the Konnect Sign Up form.',
+                      desc: 'Allow new students to register via the KONNECT Sign Up form.',
                     },
                     {
                       key: 'maintenanceMode' as const,

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Flag, Send, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flag, Send, Star, X } from 'lucide-react';
 import { useHallPass } from '../../context/HallPassContext';
 import { formatRelativeTime } from '../../utils/time';
 import { Avatar } from '../common/Avatar';
@@ -29,7 +29,18 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({
     submitReport,
   } = useHallPass();
 
-  const orderedStories = [...state.stories].sort((a, b) => {
+  const visibleStories = state.stories.filter((s) => {
+    if (!currentUser) return false;
+    if (s.audience !== 'close_friends') return true;
+    const stAuthor = state.users.find((u) => u.id === s.authorId);
+    return (
+      s.authorId === currentUser.id ||
+      (s.visibleToIds || []).includes(currentUser.id) ||
+      Boolean(stAuthor?.closeFriends?.includes(currentUser.id))
+    );
+  });
+
+  const orderedStories = [...visibleStories].sort((a, b) => {
     if (a.authorId === initialAuthorId && b.authorId !== initialAuthorId) return -1;
     if (a.authorId !== initialAuthorId && b.authorId === initialAuthorId) return 1;
     return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
@@ -109,8 +120,16 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({
                   <span className="truncate">{author.username}</span>
                   {author.isVerified && <VerifiedBadge size="xs" />}
                 </div>
-                <div className="text-xs text-white/70">
-                  {formatRelativeTime(activeStory.createdAt)} · {author.classYearLabel}
+                <div className="text-xs text-white/70 flex items-center gap-1.5">
+                  <span>
+                    {formatRelativeTime(activeStory.createdAt)} · {author.classYearLabel}
+                  </span>
+                  {activeStory.audience === 'close_friends' && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600/90 text-white text-[10px] font-bold">
+                      <Star className="w-2.5 h-2.5 fill-white" />
+                      <span>Close Friends</span>
+                    </span>
+                  )}
                 </div>
               </div>
             </div>

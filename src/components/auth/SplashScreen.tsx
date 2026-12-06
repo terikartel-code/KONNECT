@@ -17,35 +17,18 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onDone }) => {
     >
       <div />
       <div className="flex flex-col items-center gap-4">
-        <div className="w-20 h-20 rounded-3xl story-ring p-[3px] shadow-lg shadow-sky-500/20">
-          <div className="w-full h-full rounded-[21px] bg-white/95 dark:bg-slate-950/95 flex items-center justify-center">
-            <svg
-              viewBox="0 0 36 36"
-              className="w-10 h-10 text-sky-600 dark:text-sky-400"
-              fill="none"
-            >
-              <rect
-                x="4"
-                y="6"
-                width="28"
-                height="24"
-                rx="6"
-                stroke="currentColor"
-                strokeWidth="2.5"
-              />
-              <path
-                d="M12.5 12V24M23.5 12L15 18L23.5 24"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+        <div className="w-24 h-24 rounded-full story-ring p-[3px] shadow-xl shadow-sky-900/20">
+          <div className="w-full h-full rounded-full overflow-hidden bg-black flex items-center justify-center">
+            <img
+              src="/assets/aistudio/_____________________________TikTok_b1222756.jfif"
+              alt="KONNECT emblem"
+              className="w-full h-full object-cover"
+            />
           </div>
         </div>
         <div className="text-center">
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">
-            Konnect
+          <h1 className="font-brand text-3xl font-extrabold text-zinc-950 dark:text-zinc-50">
+            KONNECT
           </h1>
           <p className="text-xs text-slate-600 dark:text-sky-200/80 mt-1">
             Central High Campus Network

@@ -4,6 +4,7 @@ import { LoginScreen } from './components/auth/LoginScreen';
 import { SplashScreen } from './components/auth/SplashScreen';
 import { CallModal } from './components/calls/CallModal';
 import { StudentShell } from './components/student/StudentShell';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { HallPassProvider, useHallPass } from './context/HallPassContext';
 
 const HallPassRouter: React.FC = () => {
@@ -38,8 +39,10 @@ const HallPassRouter: React.FC = () => {
 
 export default function App() {
   return (
-    <HallPassProvider>
-      <HallPassRouter />
-    </HallPassProvider>
+    <ErrorBoundary>
+      <HallPassProvider>
+        <HallPassRouter />
+      </HallPassProvider>
+    </ErrorBoundary>
   );
 }

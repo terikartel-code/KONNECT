@@ -104,7 +104,7 @@ export const PermissionsStorageModal: React.FC<PermissionsStorageModalProps> = (
       const mapped: BrowserPermissionState = res === 'default' ? 'prompt' : res;
       setNotifPerm(mapped);
       if (res === 'granted') {
-        new Notification('Konnect Alerts Active', {
+        new Notification('KONNECT Alerts Active', {
           body: 'You will now receive campus DM, call, and announcement alerts.',
         });
       }
@@ -160,7 +160,7 @@ export const PermissionsStorageModal: React.FC<PermissionsStorageModalProps> = (
     a.download = `konnect_${currentUser.username}_backup.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Personal Konnect backup downloaded');
+    showToast('Personal KONNECT backup downloaded');
   };
 
   const handleCompact = async () => {
@@ -491,7 +491,7 @@ export const PermissionsStorageModal: React.FC<PermissionsStorageModalProps> = (
                   className="w-full h-11 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Download My Konnect Data (.json)</span>
+                  <span>Download My KONNECT Data (.json)</span>
                 </button>
                 <button
                   type="button"

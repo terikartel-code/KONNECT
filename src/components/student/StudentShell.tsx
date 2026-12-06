@@ -56,7 +56,7 @@ export const StudentShell: React.FC = () => {
           </div>
           <h1 className="font-display text-2xl font-bold">Campus Maintenance</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
-            Konnect is temporarily paused for scheduled updates by TERI Administration. Check back shortly!
+            KONNECT is temporarily paused for scheduled updates by TERI Administration. Check back shortly!
           </p>
           <button
             type="button"
@@ -118,9 +118,14 @@ export const StudentShell: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('home')}
-              className="font-display font-extrabold text-2xl tracking-tight cursor-pointer"
+              className="flex items-center gap-2.5 cursor-pointer"
             >
-              Konnect
+              <img
+                src="/assets/aistudio/_____________________________TikTok_b1222756.jfif"
+                alt="KONNECT"
+                className="w-8 h-8 rounded-full object-cover border border-zinc-300 dark:border-zinc-700 bg-black shrink-0"
+              />
+              <span className="font-brand font-extrabold text-xl">KONNECT</span>
             </button>
           </div>
 
@@ -230,9 +235,14 @@ export const StudentShell: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('home')}
-          className="font-display font-extrabold text-lg tracking-tight cursor-pointer"
+          className="flex items-center gap-2 cursor-pointer"
         >
-          Konnect
+          <img
+            src="/assets/aistudio/_____________________________TikTok_b1222756.jfif"
+            alt="KONNECT"
+            className="w-7 h-7 rounded-full object-cover border border-zinc-300 dark:border-zinc-700 bg-black shrink-0"
+          />
+          <span className="font-brand font-extrabold text-base">KONNECT</span>
         </button>
 
         <div className="flex items-center gap-1">

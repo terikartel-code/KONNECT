@@ -14,6 +14,8 @@ export type ExploreCategory = 'All' | 'Sports' | 'Clubs' | 'Memes' | 'Events';
 
 export type MediaFilter = 'normal' | 'warm' | 'cool' | 'bw' | 'vintage' | 'vivid';
 
+export type ChatThemeId = 'default' | 'ocean' | 'midnight' | 'sunset' | 'rose';
+
 export interface UserPermissions {
   allowDMsFrom: 'everyone' | 'following' | 'off';
   allowCallsFrom: 'everyone' | 'following' | 'off';
@@ -63,6 +65,7 @@ export interface StoryHighlight {
 
 export interface User {
   id: string;
+  uid?: string;
   fullName: string;
   username: string;
   email: string;
@@ -83,10 +86,22 @@ export interface User {
   isOnline: boolean;
   followers: string[];
   following: string[];
+  closeFriends: string[];
   savedPostIds: string[];
   highlights: StoryHighlight[];
   permissions: UserPermissions;
   joinedAt: string;
+}
+
+export interface CampusNote {
+  id: string;
+  authorId: string;
+  text: string;
+  songOrMood?: string;
+  audience: 'everyone' | 'close_friends';
+  visibleToIds?: string[];
+  createdAt: string;
+  expiresAt: string;
 }
 
 export interface PostComment {
@@ -125,6 +140,8 @@ export interface StoryPoll {
 export interface Story {
   id: string;
   authorId: string;
+  audience?: 'everyone' | 'close_friends';
+  visibleToIds?: string[];
   media: MediaAsset;
   textOverlay?: string;
   sticker?: 'Spirit Week' | 'Game Day' | 'Study Grind' | 'Prom 2026' | 'Go Wildcats!';
@@ -149,6 +166,32 @@ export interface Reel {
   createdAt: string;
 }
 
+export interface ConfessionReply {
+  id: string;
+  userId: string;
+  alias: string;
+  text: string;
+  isAdminReply?: boolean;
+  createdAt: string;
+}
+
+export type ConfessionStatus = 'pending' | 'approved' | 'rejected';
+
+export interface Confession {
+  id: string;
+  authorId: string;
+  alias: string;
+  kind: 'confession' | 'qa';
+  topic: string;
+  text: string;
+  status: ConfessionStatus;
+  moderatorNote?: string;
+  likes: string[];
+  replies: ConfessionReply[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface VoiceNoteData {
   durationSec: number;
   audioUrl?: string;
@@ -167,6 +210,8 @@ export interface DirectMessage {
   text: string;
   sharedPostId?: string;
   attachmentUrl?: string;
+  viewOnce?: boolean;
+  viewedOnceBy?: string[];
   voiceNote?: VoiceNoteData;
   callEvent?: CallEventData;
   replyToMessageId?: string;
@@ -189,8 +234,10 @@ export interface ChatThread {
   messages: DirectMessage[];
   unreadBy: string[];
   disappearingMode?: 'off' | '24h';
+  theme?: ChatThemeId;
   pinnedBy?: string[];
   mutedBy?: string[];
+  lastMessageSnippet?: string;
   updatedAt: string;
 }
 
@@ -214,7 +261,8 @@ export type NotificationType =
   | 'broadcast'
   | 'warning'
   | 'mention'
-  | 'call';
+  | 'call'
+  | 'confession';
 
 export interface NotificationItem {
   id: string;
@@ -228,7 +276,7 @@ export interface NotificationItem {
   createdAt: string;
 }
 
-export type ReportTargetType = 'post' | 'comment' | 'story' | 'dm';
+export type ReportTargetType = 'post' | 'comment' | 'story' | 'dm' | 'confession';
 export type ReportStatus = 'open' | 'resolved' | 'dismissed';
 
 export interface ModerationReport {
@@ -279,6 +327,8 @@ export interface HallPassState {
   posts: Post[];
   stories: Story[];
   reels: Reel[];
+  notes: CampusNote[];
+  confessions: Confession[];
   chats: ChatThread[];
   calls: CallRecord[];
   notifications: NotificationItem[];

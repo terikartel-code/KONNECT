@@ -1,8 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { Film, Image as ImageIcon, Sparkles, Upload, X } from 'lucide-react';
+import { Film, Globe, Image as ImageIcon, Sparkles, Star, Upload, X } from 'lucide-react';
 import { useHallPass } from '../../context/HallPassContext';
 import { CAMPUS_IMAGES } from '../../data/seedData';
 import { ExploreCategory, MediaAsset, MediaFilter, Story } from '../../types/hallpass';
+import { compressImageFileToDataUrl } from '../../utils/mediaStorage';
+import { CloseFriendsModal } from '../common/CloseFriendsModal';
 import { MediaRenderer } from '../common/MediaRenderer';
 
 interface CreateModalProps {
@@ -99,6 +101,8 @@ export const CreateModal: React.FC<CreateModalProps> = ({
   // Story specific
   const [storyText, setStoryText] = useState('');
   const [sticker, setSticker] = useState<Story['sticker'] | undefined>('Spirit Week');
+  const [storyAudience, setStoryAudience] = useState<'everyone' | 'close_friends'>('everyone');
+  const [closeFriendsOpen, setCloseFriendsOpen] = useState(false);
   const [includePoll, setIncludePoll] = useState(false);
   const [pollQuestion, setPollQuestion] = useState('Who’s going to Friday’s game?');
   const [pollOptionA, setPollOptionA] = useState('Front row!');
@@ -117,20 +121,21 @@ export const CreateModal: React.FC<CreateModalProps> = ({
     filter,
   };
 
-  const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setSelectedAsset({
-          id: `up_${Date.now()}`,
-          type: 'image',
-          url: reader.result,
-        });
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageFileToDataUrl(file, 720, 0.72);
+      setSelectedAsset({
+        id: `up_${Date.now()}`,
+        type: 'image',
+        url: compressed,
+      });
+    } catch {
+      // Ignore malformed file
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const toggleTagUser = (id: string) => {
@@ -158,6 +163,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
         media: previewMedia,
         textOverlay: storyText,
         sticker,
+        audience: storyAudience,
         pollQuestion: includePoll ? pollQuestion : undefined,
         pollOptionA: includePoll ? pollOptionA : undefined,
         pollOptionB: includePoll ? pollOptionB : undefined,
@@ -370,6 +376,48 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                   </div>
                 </div>
 
+                {/* Story Audience (Everyone vs Close Friends) */}
+                <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+                      Story Audience
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCloseFriendsOpen(true)}
+                      className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                    >
+                      Manage Close Friends ({(currentUser.closeFriends || []).length})
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setStoryAudience('everyone')}
+                      className={`py-2 px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                        storyAudience === 'everyone'
+                          ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 border-transparent'
+                          : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'
+                      }`}
+                    >
+                      <Globe className="w-3.5 h-3.5" />
+                      <span>Everyone</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStoryAudience('close_friends')}
+                      className={`py-2 px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                        storyAudience === 'close_friends'
+                          ? 'bg-emerald-600 text-white border-transparent'
+                          : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'
+                      }`}
+                    >
+                      <Star className="w-3.5 h-3.5 fill-current" />
+                      <span>Close Friends</span>
+                    </button>
+                  </div>
+                </div>
+
                 <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800">
                   <label className="flex items-center justify-between cursor-pointer">
                     <span className="text-sm font-semibold">Add Interactive Poll</span>
@@ -534,6 +582,9 @@ export const CreateModal: React.FC<CreateModalProps> = ({
           </div>
         </form>
       </div>
+      {closeFriendsOpen && (
+        <CloseFriendsModal onClose={() => setCloseFriendsOpen(false)} />
+      )}
     </div>
   );
 };

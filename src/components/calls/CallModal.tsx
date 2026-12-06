@@ -147,7 +147,7 @@ export const CallModal: React.FC = () => {
         <div className="relative z-10 p-5 flex items-center justify-between bg-gradient-to-b from-black/70 to-transparent">
           <div>
             <div className="text-xs font-medium text-zinc-300">
-              {activeCall.callType === 'video' ? 'Konnect Video Call' : 'Konnect Audio Call'}
+              {activeCall.callType === 'video' ? 'KONNECT Video Call' : 'KONNECT Audio Call'}
             </div>
             <div className="font-display font-bold text-lg flex items-center gap-1.5 mt-0.5">
               <span>
@@ -205,7 +205,7 @@ export const CallModal: React.FC = () => {
                     ? 'Video connected'
                     : 'Audio connected'
                   : activeCall.direction === 'incoming'
-                    ? 'Inviting you to join on Konnect'
+                    ? 'Inviting you to join on KONNECT'
                     : 'Calling classmate...'}
               </div>
             </div>

@@ -6,6 +6,7 @@ interface AvatarProps {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   hasStory?: boolean;
   storySeen?: boolean;
+  isCloseFriends?: boolean;
   showOnlineDot?: boolean;
   onClick?: () => void;
   className?: string;
@@ -24,6 +25,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   size = 'md',
   hasStory = false,
   storySeen = false,
+  isCloseFriends = false,
   showOnlineDot = false,
   onClick,
   className = '',
@@ -61,12 +63,14 @@ export const Avatar: React.FC<AvatarProps> = ({
     </div>
   );
 
+  const ringClass = storySeen
+    ? 'bg-zinc-300 dark:bg-zinc-700'
+    : isCloseFriends
+      ? 'close-friends-ring'
+      : 'story-ring';
+
   const wrapped = hasStory ? (
-    <div
-      className={`rounded-full p-[2.5px] shrink-0 ${
-        storySeen ? 'bg-zinc-300 dark:bg-zinc-700' : 'story-ring'
-      }`}
-    >
+    <div className={`rounded-full p-[2.5px] shrink-0 ${ringClass}`}>
       {innerContent}
     </div>
   ) : (

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Megaphone, Plus, Sparkles } from 'lucide-react';
+import { Megaphone, MessageSquareHeart, Plus, Sparkles } from 'lucide-react';
 import { useHallPass } from '../../context/HallPassContext';
 import { formatRelativeTime } from '../../utils/time';
 import { Avatar } from '../common/Avatar';
 import { VerifiedBadge } from '../common/VerifiedBadge';
+import { ConfessionsBoard } from './ConfessionsBoard';
 import { PostCard } from './PostCard';
 
 interface FeedViewProps {
@@ -20,12 +21,25 @@ export const FeedView: React.FC<FeedViewProps> = ({
   onSearchTag,
 }) => {
   const { state, currentUser, toggleFollow } = useHallPass();
-  const [feedFilter, setFeedFilter] = useState<'all' | 'following'>('all');
+  const [feedFilter, setFeedFilter] = useState<'all' | 'following' | 'confessions'>('all');
 
   if (!currentUser) return null;
 
+  // Filter stories visible to currentUser (Everyone OR Close Friends)
+  const visibleStories = state.stories.filter((s) => {
+    const author = state.users.find((u) => u.id === s.authorId);
+    if (!author || author.status !== 'active') return false;
+    if (currentUser.permissions.blockedUserIds.includes(author.id)) return false;
+    if (s.audience !== 'close_friends') return true;
+    return (
+      s.authorId === currentUser.id ||
+      (s.visibleToIds || []).includes(currentUser.id) ||
+      (author.closeFriends || []).includes(currentUser.id)
+    );
+  });
+
   // Group stories by author
-  const storyAuthors = Array.from(new Set(state.stories.map((s) => s.authorId)))
+  const storyAuthors = Array.from(new Set(visibleStories.map((s) => s.authorId)))
     .map((id) => state.users.find((u) => u.id === id))
     .filter((u): u is NonNullable<typeof u> => Boolean(u && u.status === 'active'));
 
@@ -66,6 +80,8 @@ export const FeedView: React.FC<FeedViewProps> = ({
     )
     .slice(0, 4);
 
+  const approvedConfessionsCount = state.confessions.filter((c) => c.status === 'approved').length;
+
   return (
     <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 py-4 lg:py-6 px-3 sm:px-4">
       {/* Main Feed Column */}
@@ -94,8 +110,9 @@ export const FeedView: React.FC<FeedViewProps> = ({
             </button>
 
             {storyAuthors.map((author) => {
-              const authorStories = state.stories.filter((s) => s.authorId === author.id);
+              const authorStories = visibleStories.filter((s) => s.authorId === author.id);
               const allSeen = authorStories.every((s) => s.viewedBy.includes(currentUser.id));
+              const hasCloseFriendStory = authorStories.some((s) => s.audience === 'close_friends');
               return (
                 <button
                   key={author.id}
@@ -108,6 +125,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                     size="lg"
                     hasStory
                     storySeen={allSeen}
+                    isCloseFriends={hasCloseFriendStory}
                   />
                   <span className="text-[11px] font-medium text-zinc-700 dark:text-zinc-300 truncate w-full text-center">
                     {author.username}
@@ -142,12 +160,12 @@ export const FeedView: React.FC<FeedViewProps> = ({
         ))}
 
         {/* Feed Filter Tabs */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
             <button
               type="button"
               onClick={() => setFeedFilter('all')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 feedFilter === 'all'
                   ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-sm'
                   : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
@@ -158,7 +176,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
             <button
               type="button"
               onClick={() => setFeedFilter('following')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 feedFilter === 'following'
                   ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-sm'
                   : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
@@ -166,14 +184,30 @@ export const FeedView: React.FC<FeedViewProps> = ({
             >
               Following
             </button>
+            <button
+              type="button"
+              onClick={() => setFeedFilter('confessions')}
+              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                feedFilter === 'confessions'
+                  ? 'bg-white dark:bg-zinc-800 text-rose-600 dark:text-rose-400 shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+              }`}
+            >
+              <MessageSquareHeart className="w-3.5 h-3.5" />
+              <span>Confessions & Q&A</span>
+            </button>
           </div>
           <span className="text-xs text-zinc-500 dark:text-zinc-400 font-mono-num">
-            {sortedPosts.length} posts
+            {feedFilter === 'confessions'
+              ? `${approvedConfessionsCount} approved`
+              : `${sortedPosts.length} posts`}
           </span>
         </div>
 
-        {/* Posts List */}
-        {sortedPosts.length === 0 ? (
+        {/* Feed Body */}
+        {feedFilter === 'confessions' ? (
+          <ConfessionsBoard />
+        ) : sortedPosts.length === 0 ? (
           <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-10 text-center">
             <Sparkles className="w-8 h-8 text-zinc-400 mx-auto mb-2" />
             <h3 className="font-display font-bold text-base">Nothing in your following feed yet</h3>

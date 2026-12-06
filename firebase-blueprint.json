@@ -1,0 +1,914 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized campus administrator record for RBAC verification.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assignedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "assignedBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public campus student or club profile without PII.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_.]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "club", "admin"]
+        },
+        "grade": {
+          "type": "string",
+          "enum": ["Freshman", "Sophomore", "Junior", "Senior", "Official Club", "Administration"]
+        },
+        "classYearLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "clubTags": {
+          "type": "array"
+        },
+        "flairBadge": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "isVerified": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended", "banned"]
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "warningCount": {
+          "type": "integer"
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "avatarColor": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "isOnline": {
+          "type": "boolean"
+        },
+        "followers": {
+          "type": "array"
+        },
+        "following": {
+          "type": "array"
+        },
+        "closeFriends": {
+          "type": "array"
+        },
+        "savedPostIds": {
+          "type": "array"
+        },
+        "permissions": {
+          "type": "object"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "fullName",
+        "username",
+        "role",
+        "grade",
+        "classYearLabel",
+        "isVerified",
+        "status",
+        "warningCount",
+        "bio",
+        "avatarColor",
+        "isOnline",
+        "followers",
+        "following",
+        "closeFriends",
+        "savedPostIds",
+        "permissions",
+        "joinedAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document containing student email and campus ID.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "studentId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "email", "studentId", "updatedAt"]
+    },
+    "CampusNote": {
+      "title": "CampusNote",
+      "description": "Short 24-hour status bubble displayed above avatar in Messages.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "authorId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "songOrMood": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["everyone", "close_friends"]
+        },
+        "visibleToIds": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "authorId", "text", "audience", "visibleToIds", "createdAt", "expiresAt"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "Campus photo or poster post on KONNECT.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "authorId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["campus"]
+        },
+        "media": {
+          "type": "array"
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Sports", "Clubs", "Memes", "Events"]
+        },
+        "hashtags": {
+          "type": "array"
+        },
+        "mentions": {
+          "type": "array"
+        },
+        "taggedUserIds": {
+          "type": "array"
+        },
+        "likes": {
+          "type": "array"
+        },
+        "comments": {
+          "type": "array"
+        },
+        "isPinnedAnnouncement": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "visibility",
+        "media",
+        "caption",
+        "category",
+        "hashtags",
+        "mentions",
+        "taggedUserIds",
+        "likes",
+        "comments",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Story": {
+      "title": "Story",
+      "description": "24-hour story with optional Close Friends green-ring audience.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "authorId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["everyone", "close_friends"]
+        },
+        "visibleToIds": {
+          "type": "array"
+        },
+        "media": {
+          "type": "object"
+        },
+        "textOverlay": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sticker": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "poll": {
+          "type": "object"
+        },
+        "viewedBy": {
+          "type": "array"
+        },
+        "reactions": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "audience",
+        "visibleToIds",
+        "media",
+        "viewedBy",
+        "reactions",
+        "createdAt",
+        "expiresAt"
+      ]
+    },
+    "Reel": {
+      "title": "Reel",
+      "description": "Short vertical campus reel.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "authorId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["campus"]
+        },
+        "media": {
+          "type": "object"
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "audioTrack": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Sports", "Clubs", "Memes", "Events"]
+        },
+        "hashtags": {
+          "type": "array"
+        },
+        "likes": {
+          "type": "array"
+        },
+        "comments": {
+          "type": "array"
+        },
+        "views": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "visibility",
+        "media",
+        "caption",
+        "audioTrack",
+        "category",
+        "hashtags",
+        "likes",
+        "comments",
+        "views",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Confession": {
+      "title": "Confession",
+      "description": "Moderated anonymous campus confession or Q&A post.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "authorId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "alias": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["confession", "qa"]
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "text": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "moderatorNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "likes": {
+          "type": "array"
+        },
+        "replies": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "alias",
+        "kind",
+        "topic",
+        "text",
+        "status",
+        "likes",
+        "replies",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Direct message or group conversation metadata and theme.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "isGroup": {
+          "type": "boolean"
+        },
+        "groupName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "groupSubtitle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "participantIds": {
+          "type": "array"
+        },
+        "unreadBy": {
+          "type": "array"
+        },
+        "disappearingMode": {
+          "type": "string",
+          "enum": ["off", "24h"]
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["default", "ocean", "midnight", "sunset", "rose"]
+        },
+        "pinnedBy": {
+          "type": "array"
+        },
+        "mutedBy": {
+          "type": "array"
+        },
+        "lastMessageSnippet": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "isGroup",
+        "participantIds",
+        "unreadBy",
+        "disappearingMode",
+        "theme",
+        "pinnedBy",
+        "mutedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a chat thread supporting swipe-reply and view-once photos.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "senderId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "sharedPostId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "attachmentUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "viewOnce": {
+          "type": "boolean"
+        },
+        "viewedOnceBy": {
+          "type": "array"
+        },
+        "voiceNote": {
+          "type": "object"
+        },
+        "callEvent": {
+          "type": "object"
+        },
+        "replyToMessageId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "storyReplyRef": {
+          "type": "object"
+        },
+        "readBy": {
+          "type": "array"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reactions": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "senderId", "text", "readBy", "reactions", "createdAt", "updatedAt"]
+    },
+    "CallRecord": {
+      "title": "CallRecord",
+      "description": "Audio or video call history item.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "callerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "calleeIds": {
+          "type": "array"
+        },
+        "chatId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "callType": {
+          "type": "string",
+          "enum": ["audio", "video"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "missed", "declined"]
+        },
+        "durationSec": {
+          "type": "integer"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "callerId", "calleeIds", "callType", "status", "durationSec", "startedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Student activity or school broadcast alert.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "recipientId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "actorId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "type": {
+          "type": "string",
+          "enum": ["like", "comment", "follow", "story_reply", "verified", "broadcast", "warning", "mention", "call", "confession"]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "postId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "isReadBy": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "recipientId", "actorId", "type", "title", "body", "isReadBy", "createdAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "Content report submitted to Campus Administration.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "reporterId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["post", "comment", "story", "dm", "confession"]
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "targetAuthorId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "parentPostId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "parentChatId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "contentSnapshot": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved", "dismissed"]
+        },
+        "resolutionNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "reporterId",
+        "targetType",
+        "targetId",
+        "targetAuthorId",
+        "reason",
+        "contentSnapshot",
+        "status",
+        "createdAt"
+      ]
+    },
+    "SchoolAnnouncement": {
+      "title": "SchoolAnnouncement",
+      "description": "Official campus announcement published by Administration.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "targetGrade": {
+          "type": "string",
+          "enum": ["All Grades", "Freshman", "Sophomore", "Junior", "Senior"]
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "authorId", "active", "title", "body", "targetGrade", "pinned", "createdAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Global platform feature toggles and trending topics.",
+      "type": "object",
+      "properties": {
+        "allowStoryReplies": { "type": "boolean" },
+        "allowGroupDMs": { "type": "boolean" },
+        "allowVoiceVideoCalls": { "type": "boolean" },
+        "allowVoiceNotes": { "type": "boolean" },
+        "allowDisappearingDMs": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" },
+        "signupsOpen": { "type": "boolean" },
+        "trendingHashtags": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "allowStoryReplies",
+        "allowGroupDMs",
+        "allowVoiceVideoCalls",
+        "allowVoiceNotes",
+        "allowDisappearingDMs",
+        "maintenanceMode",
+        "signupsOpen",
+        "trendingHashtags",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted administrator lookup collection."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public student and club profile documents."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private student PII (email, studentId) isolated from public reads."
+    },
+    "/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/CampusNote" },
+      "description": "24-hour status notes shown in the Messages header."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/Post" },
+      "description": "Campus feed posts."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/Story" },
+      "description": "24-hour campus stories including Close Friends visibility."
+    },
+    "/reels/{reelId}": {
+      "schema": { "$ref": "#/entities/Reel" },
+      "description": "Campus short vertical reels."
+    },
+    "/confessions/{confessionId}": {
+      "schema": { "$ref": "#/entities/Confession" },
+      "description": "Moderated anonymous campus confessions and Q&A wall."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Direct message and group chat threads with custom themes."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Individual messages inside a chat thread, including view-once photos."
+    },
+    "/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallRecord" },
+      "description": "Voice and video call history records."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "User activity and broadcast notifications."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Moderation reports submitted for admin review."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/SchoolAnnouncement" },
+      "description": "Official school broadcasts published by administration."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "App-wide feature toggles and trending topics."
+    }
+  }
+}

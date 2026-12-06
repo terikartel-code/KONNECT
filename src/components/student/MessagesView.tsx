@@ -5,10 +5,15 @@ import {
   Check,
   CheckCheck,
   CornerUpLeft,
+  Eye,
   Flag,
+  Flame,
+  Globe,
   Image as ImageIcon,
   Info,
   Mic,
+  Music,
+  Palette,
   Pause,
   Phone,
   PhoneCall,
@@ -20,6 +25,7 @@ import {
   Send,
   ShieldBan,
   Square,
+  Star,
   Timer,
   Trash2,
   Users,
@@ -27,7 +33,8 @@ import {
   X,
 } from 'lucide-react';
 import { useHallPass } from '../../context/HallPassContext';
-import { DirectMessage } from '../../types/hallpass';
+import { CampusNote, ChatThemeId, DirectMessage } from '../../types/hallpass';
+import { compressImageFileToDataUrl } from '../../utils/mediaStorage';
 import { formatRelativeTime } from '../../utils/time';
 import { Avatar } from '../common/Avatar';
 import { MediaRenderer } from '../common/MediaRenderer';
@@ -39,11 +46,60 @@ interface MessagesViewProps {
 
 const MSG_REACTIONS = ['❤️', '😂', '🔥', '👍'];
 
+const CHAT_THEMES: Record<
+  ChatThemeId,
+  {
+    label: string;
+    swatch: string;
+    feedBg: string;
+    myBubble: string;
+  }
+> = {
+  default: {
+    label: 'Classic Rose',
+    swatch: 'bg-rose-600',
+    feedBg: 'bg-zinc-50/60 dark:bg-zinc-950/60',
+    myBubble: 'bg-rose-600 text-white',
+  },
+  ocean: {
+    label: 'Ocean Wave',
+    swatch: 'bg-sky-600',
+    feedBg:
+      'bg-gradient-to-b from-sky-50/90 to-cyan-50/70 dark:from-sky-950/45 dark:to-cyan-950/35',
+    myBubble: 'bg-gradient-to-br from-sky-600 to-cyan-600 text-white',
+  },
+  midnight: {
+    label: 'Midnight Indigo',
+    swatch: 'bg-indigo-600',
+    feedBg:
+      'bg-gradient-to-b from-indigo-50/85 to-slate-100/80 dark:from-indigo-950/55 dark:to-slate-950/75',
+    myBubble: 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white',
+  },
+  sunset: {
+    label: 'Golden Sunset',
+    swatch: 'bg-amber-500',
+    feedBg:
+      'bg-gradient-to-b from-amber-50/85 to-orange-50/70 dark:from-amber-950/40 dark:to-rose-950/30',
+    myBubble: 'bg-gradient-to-br from-amber-500 to-rose-600 text-white',
+  },
+  rose: {
+    label: 'Berry Crush',
+    swatch: 'bg-fuchsia-600',
+    feedBg:
+      'bg-gradient-to-b from-fuchsia-50/80 to-rose-50/70 dark:from-fuchsia-950/40 dark:to-rose-950/35',
+    myBubble: 'bg-gradient-to-br from-fuchsia-600 to-rose-600 text-white',
+  },
+};
+
 export const MessagesView: React.FC<MessagesViewProps> = ({ onOpenProfile }) => {
   const {
     state,
     currentUser,
+    upsertNote,
+    deleteNote,
     sendMessage,
+    markMessageViewedOnce,
+    setChatTheme,
     deleteMessage,
     startOrGetChat,
     reactToMessage,
@@ -68,6 +124,23 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ onOpenProfile }) => 
   const [selectedParticipants, setSelectedParticipants] = useState<string[]>([]);
   const [groupName, setGroupName] = useState('');
   const [typingPeer, setTypingPeer] = useState(false);
+
+  // Notes (#2)
+  const [noteComposerOpen, setNoteComposerOpen] = useState(false);
+  const [noteText, setNoteText] = useState('');
+  const [noteMood, setNoteMood] = useState('');
+  const [noteAudience, setNoteAudience] = useState<'everyone' | 'close_friends'>('everyone');
+  const [activePeerNote, setActivePeerNote] = useState<CampusNote | null>(null);
+  const [noteReplyText, setNoteReplyText] = useState('');
+
+  // DM Glow-Up (#5): View-Once photos + Swipe-to-Reply
+  const [viewOnceArmed, setViewOnceArmed] = useState(false);
+  const [viewingOncePhoto, setViewingOncePhoto] = useState<{
+    url: string;
+    senderName: string;
+  } | null>(null);
+  const [swipeState, setSwipeState] = useState<{ msgId: string; offsetX: number } | null>(null);
+  const swipeStartRef = useRef<{ msgId: string; x: number; y: number } | null>(null);
 
   // Voice Note recording & playback
   const [isRecording, setIsRecording] = useState(false);
@@ -159,22 +232,24 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ onOpenProfile }) => 
     setTimeout(() => setTypingPeer(false), 1200);
   };
 
-  const handleAttachmentUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !activeChat) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        sendMessage(activeChat.id, '', {
-          attachmentUrl: reader.result,
-          replyToMessageId: replyTarget?.id,
-        });
-        setReplyTarget(null);
-        showToast('Photo sent');
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
+    try {
+      const compressed = await compressImageFileToDataUrl(file, 720, 0.72);
+      sendMessage(activeChat.id, '', {
+        attachmentUrl: compressed,
+        viewOnce: viewOnceArmed,
+        replyToMessageId: replyTarget?.id,
+      });
+      setReplyTarget(null);
+      showToast(viewOnceArmed ? 'View-once photo sent' : 'Photo sent');
+      setViewOnceArmed(false);
+    } catch {
+      // Ignore malformed image
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const startVoiceRecording = async () => {
@@ -318,6 +393,52 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ onOpenProfile }) => 
     return m > 0 ? `${m}m ${s}s` : `${s}s`;
   };
 
+  // Active Notes (< 24h & visible to currentUser)
+  const nowMs = Date.now();
+  const visibleNotes = state.notes.filter((n) => {
+    if (new Date(n.expiresAt).getTime() <= nowMs) return false;
+    const author = state.users.find((u) => u.id === n.authorId);
+    if (!author || author.status !== 'active') return false;
+    if (currentUser.permissions.blockedUserIds.includes(author.id)) return false;
+    if (n.audience !== 'close_friends') return true;
+    return (
+      n.authorId === currentUser.id ||
+      (n.visibleToIds || []).includes(currentUser.id) ||
+      (author.closeFriends || []).includes(currentUser.id)
+    );
+  });
+  const myNote = visibleNotes.find((n) => n.authorId === currentUser.id) || null;
+  const peerNotes = visibleNotes.filter((n) => n.authorId !== currentUser.id);
+
+  const openNoteComposer = () => {
+    setNoteText(myNote?.text || '');
+    setNoteMood(myNote?.songOrMood || '');
+    setNoteAudience(myNote?.audience || 'everyone');
+    setNoteComposerOpen(true);
+  };
+
+  const handleSaveNote = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!noteText.trim()) return;
+    upsertNote(noteText, noteMood, noteAudience);
+    setNoteComposerOpen(false);
+  };
+
+  const handleSendNoteReply = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activePeerNote || !noteReplyText.trim()) return;
+    const chatId = startOrGetChat([activePeerNote.authorId]);
+    if (chatId) {
+      sendMessage(chatId, `Note reply ("${activePeerNote.text}"): ${noteReplyText.trim()}`);
+      setSelectedChatId(chatId);
+      setLeftTab('chats');
+    }
+    setActivePeerNote(null);
+    setNoteReplyText('');
+  };
+
+  const activeTheme = CHAT_THEMES[activeChat?.theme || 'default'] || CHAT_THEMES.default;
+
   return (
     <div className="max-w-6xl mx-auto py-3 lg:py-6 px-3 sm:px-4">
       <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[80vh] min-h-[540px]">
@@ -378,7 +499,66 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ onOpenProfile }) => 
           </div>
 
           {leftTab === 'chats' ? (
-            <div className="flex-1 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800">
+            <>
+              {/* Instagram-style Campus Notes Row */}
+              <div className="px-3 pt-4 pb-2.5 border-b border-zinc-200 dark:border-zinc-800 flex items-end gap-3 overflow-x-auto no-scrollbar shrink-0">
+                <button
+                  type="button"
+                  onClick={openNoteComposer}
+                  className="flex flex-col items-center gap-1 shrink-0 w-16 pt-4 relative cursor-pointer group"
+                >
+                  <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 max-w-[74px] px-2 py-0.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-[10px] leading-tight text-zinc-700 dark:text-zinc-200 truncate shadow-xs z-10">
+                    {myNote ? myNote.text : 'Note...'}
+                  </div>
+                  <div className="relative">
+                    <Avatar
+                      user={currentUser}
+                      size="md"
+                      hasStory={Boolean(myNote)}
+                      isCloseFriends={myNote?.audience === 'close_friends'}
+                    />
+                    {!myNote && (
+                      <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-sky-600 text-white border border-white dark:border-zinc-900 flex items-center justify-center">
+                        <Plus className="w-2.5 h-2.5" />
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[10px] font-medium text-zinc-500 truncate w-full text-center">
+                    Your Note
+                  </span>
+                </button>
+
+                {peerNotes.map((note) => {
+                  const author = state.users.find((u) => u.id === note.authorId);
+                  if (!author) return null;
+                  return (
+                    <button
+                      key={note.id}
+                      type="button"
+                      onClick={() => {
+                        setActivePeerNote(note);
+                        setNoteReplyText('');
+                      }}
+                      className="flex flex-col items-center gap-1 shrink-0 w-16 pt-4 relative cursor-pointer"
+                    >
+                      <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 max-w-[76px] px-2 py-0.5 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-[10px] leading-tight text-zinc-800 dark:text-zinc-100 truncate shadow-xs z-10">
+                        {note.text}
+                      </div>
+                      <Avatar
+                        user={author}
+                        size="md"
+                        hasStory={note.audience === 'close_friends'}
+                        isCloseFriends={note.audience === 'close_friends'}
+                      />
+                      <span className="text-[10px] font-medium text-zinc-700 dark:text-zinc-300 truncate w-full text-center">
+                        {author.username}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex-1 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800">
               {myChats.map((chat) => {
                 const meta = getChatDisplay(chat);
                 const lastMsg = chat.messages[chat.messages.length - 1];
@@ -452,7 +632,8 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ onOpenProfile }) => 
                   </button>
                 );
               })}
-            </div>
+              </div>
+            </>
           ) : (
             <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
               {myCalls.length === 0 ? (
@@ -623,81 +804,110 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ onOpenProfile }) => 
                 );
               })()}
 
-              {/* Conversation Settings / Privacy Drawer */}
+              {/* Conversation Settings / Privacy & Theme Drawer */}
               {infoDrawerOpen && (
-                <div className="px-4 py-3 bg-zinc-50 dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => toggleChatPin(activeChat.id)}
-                      className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 font-medium inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Pin className="w-3.5 h-3.5" />
-                      <span>
-                        {(activeChat.pinnedBy || []).includes(currentUser.id) ? 'Unpin' : 'Pin Chat'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => toggleChatMute(activeChat.id)}
-                      className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 font-medium inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <BellOff className="w-3.5 h-3.5" />
-                      <span>
-                        {(activeChat.mutedBy || []).includes(currentUser.id) ? 'Unmute' : 'Mute'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setChatDisappearingMode(
-                          activeChat.id,
-                          activeChat.disappearingMode === '24h' ? 'off' : '24h'
-                        )
-                      }
-                      className={`px-2.5 py-1.5 rounded-lg border font-medium inline-flex items-center gap-1.5 cursor-pointer ${
-                        activeChat.disappearingMode === '24h'
-                          ? 'border-amber-500 text-amber-600 bg-amber-50 dark:bg-amber-950/40'
-                          : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'
-                      }`}
-                    >
-                      <Timer className="w-3.5 h-3.5" />
-                      <span>
-                        Disappearing: {activeChat.disappearingMode === '24h' ? '24h On' : 'Off'}
-                      </span>
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => clearChatHistory(activeChat.id)}
-                      className="px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-medium inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Clear</span>
-                    </button>
-                    {!activeChat.isGroup && (
+                <div className="px-4 py-3 bg-zinc-50 dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800 space-y-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          const peerId = activeChat.participantIds.find(
-                            (id) => id !== currentUser.id
-                          );
-                          if (peerId) toggleBlockUser(peerId);
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        onClick={() => toggleChatPin(activeChat.id)}
+                        className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 font-medium inline-flex items-center gap-1.5 cursor-pointer"
                       >
-                        <ShieldBan className="w-3.5 h-3.5" />
-                        <span>Block</span>
+                        <Pin className="w-3.5 h-3.5" />
+                        <span>
+                          {(activeChat.pinnedBy || []).includes(currentUser.id) ? 'Unpin' : 'Pin Chat'}
+                        </span>
                       </button>
-                    )}
+                      <button
+                        type="button"
+                        onClick={() => toggleChatMute(activeChat.id)}
+                        className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <BellOff className="w-3.5 h-3.5" />
+                        <span>
+                          {(activeChat.mutedBy || []).includes(currentUser.id) ? 'Unmute' : 'Mute'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setChatDisappearingMode(
+                            activeChat.id,
+                            activeChat.disappearingMode === '24h' ? 'off' : '24h'
+                          )
+                        }
+                        className={`px-2.5 py-1.5 rounded-lg border font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                          activeChat.disappearingMode === '24h'
+                            ? 'border-amber-500 text-amber-600 bg-amber-50 dark:bg-amber-950/40'
+                            : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'
+                        }`}
+                      >
+                        <Timer className="w-3.5 h-3.5" />
+                        <span>
+                          Disappearing: {activeChat.disappearingMode === '24h' ? '24h On' : 'Off'}
+                        </span>
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => clearChatHistory(activeChat.id)}
+                        className="px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-medium inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Clear</span>
+                      </button>
+                      {!activeChat.isGroup && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const peerId = activeChat.participantIds.find(
+                              (id) => id !== currentUser.id
+                            );
+                            if (peerId) toggleBlockUser(peerId);
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <ShieldBan className="w-3.5 h-3.5" />
+                          <span>Block</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Chat Theme Picker (#5) */}
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                    <span className="inline-flex items-center gap-1 font-semibold text-zinc-500">
+                      <Palette className="w-3.5 h-3.5" />
+                      <span>Theme:</span>
+                    </span>
+                    {(Object.keys(CHAT_THEMES) as ChatThemeId[]).map((tid) => {
+                      const t = CHAT_THEMES[tid];
+                      const selected = (activeChat.theme || 'default') === tid;
+                      return (
+                        <button
+                          key={tid}
+                          type="button"
+                          onClick={() => setChatTheme(activeChat.id, tid)}
+                          className={`px-2.5 py-1 rounded-lg border inline-flex items-center gap-1.5 font-medium cursor-pointer ${
+                            selected
+                              ? 'border-zinc-900 dark:border-zinc-100 bg-white dark:bg-zinc-900 shadow-xs'
+                              : 'border-zinc-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70 opacity-80 hover:opacity-100'
+                          }`}
+                        >
+                          <span className={`w-2.5 h-2.5 rounded-full ${t.swatch}`} />
+                          <span>{t.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
 
               {/* Messages Feed */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-zinc-50/60 dark:bg-zinc-950/60">
+              <div className={`flex-1 overflow-y-auto p-4 space-y-3 ${activeTheme.feedBg}`}>
                 {activeChat.messages.map((msg) => {
                   const isMe = msg.senderId === currentUser.id;
                   const sender = state.users.find((u) => u.id === msg.senderId);
@@ -743,7 +953,41 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ onOpenProfile }) => 
                   return (
                     <div
                       key={msg.id}
-                      className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
+                      onPointerDown={(e) => {
+                        swipeStartRef.current = { msgId: msg.id, x: e.clientX, y: e.clientY };
+                      }}
+                      onPointerMove={(e) => {
+                        if (!swipeStartRef.current || swipeStartRef.current.msgId !== msg.id) return;
+                        const dx = e.clientX - swipeStartRef.current.x;
+                        const dy = Math.abs(e.clientY - swipeStartRef.current.y);
+                        if (dy > 28) return;
+                        if (Math.abs(dx) > 8) {
+                          const clamped = isMe
+                            ? Math.max(-56, Math.min(0, dx))
+                            : Math.min(56, Math.max(0, dx));
+                          setSwipeState({ msgId: msg.id, offsetX: clamped });
+                        }
+                      }}
+                      onPointerUp={() => {
+                        if (swipeState?.msgId === msg.id && Math.abs(swipeState.offsetX) >= 34) {
+                          setReplyTarget(msg);
+                        }
+                        swipeStartRef.current = null;
+                        setSwipeState(null);
+                      }}
+                      onPointerCancel={() => {
+                        swipeStartRef.current = null;
+                        setSwipeState(null);
+                      }}
+                      style={{
+                        transform:
+                          swipeState?.msgId === msg.id
+                            ? `translateX(${swipeState.offsetX}px)`
+                            : undefined,
+                      }}
+                      className={`flex flex-col touch-pan-y select-none sm:select-text transition-transform duration-150 ${
+                        isMe ? 'items-end' : 'items-start'
+                      }`}
                     >
                       {!isMe && activeChat.isGroup && sender && (
                         <span className="text-[11px] text-zinc-500 mb-0.5 ml-1">
@@ -760,20 +1004,65 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ onOpenProfile }) => 
 
                         {quotedMsg && (
                           <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mb-1 px-2.5 py-1 rounded-xl bg-zinc-200/70 dark:bg-zinc-800/80 border-l-2 border-rose-500 truncate max-w-[240px]">
-                            Replying to: {quotedMsg.text || 'Media attachment'}
+                            Replying to: {quotedMsg.text || (quotedMsg.viewOnce ? 'View-once photo' : 'Media attachment')}
                           </div>
                         )}
 
-                        {/* Photo Attachment */}
+                        {/* Photo Attachment (Normal vs View-Once) */}
                         {msg.attachmentUrl && (
-                          <div className="mb-1.5 rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 max-w-[240px]">
-                            <img
-                              src={msg.attachmentUrl}
-                              alt="Shared chat attachment"
-                              referrerPolicy="no-referrer"
-                              className="w-full max-h-64 object-cover"
-                            />
-                          </div>
+                          msg.viewOnce ? (
+                            (() => {
+                              const openedByMe = (msg.viewedOnceBy || []).includes(currentUser.id);
+                              const openedByPeer = (msg.viewedOnceBy || []).some(
+                                (id) => id !== currentUser.id
+                              );
+                              if (isMe) {
+                                return (
+                                  <div className="mb-1.5 px-3.5 py-2.5 rounded-2xl border border-amber-400/50 bg-amber-50/90 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 text-xs font-semibold inline-flex items-center gap-2">
+                                    <Flame className="w-4 h-4 text-amber-500" />
+                                    <span>
+                                      {openedByPeer
+                                        ? 'View-once photo · Opened'
+                                        : 'View-once photo sent'}
+                                    </span>
+                                  </div>
+                                );
+                              }
+                              if (openedByMe) {
+                                return (
+                                  <div className="mb-1.5 px-3.5 py-2.5 rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800/70 text-zinc-500 text-xs font-medium inline-flex items-center gap-2">
+                                    <Eye className="w-4 h-4" />
+                                    <span>Photo opened</span>
+                                  </div>
+                                );
+                              }
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    markMessageViewedOnce(activeChat.id, msg.id);
+                                    setViewingOncePhoto({
+                                      url: msg.attachmentUrl!,
+                                      senderName: sender?.fullName || sender?.username || 'Classmate',
+                                    });
+                                  }}
+                                  className="mb-1.5 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-600 text-white text-xs font-bold inline-flex items-center gap-2 shadow-sm hover:opacity-95 cursor-pointer"
+                                >
+                                  <Flame className="w-4 h-4" />
+                                  <span>Tap to view photo once</span>
+                                </button>
+                              );
+                            })()
+                          ) : (
+                            <div className="mb-1.5 rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 max-w-[240px]">
+                              <img
+                                src={msg.attachmentUrl}
+                                alt="Shared chat attachment"
+                                referrerPolicy="no-referrer"
+                                className="w-full max-h-64 object-cover"
+                              />
+                            </div>
+                          )
                         )}
 
                         {/* Shared Post Preview */}
@@ -799,7 +1088,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ onOpenProfile }) => 
                           <div
                             className={`px-3 py-2.5 rounded-2xl flex items-center gap-3 min-w-[210px] ${
                               isMe
-                                ? 'bg-rose-600 text-white rounded-br-md'
+                                ? `${activeTheme.myBubble} rounded-br-md`
                                 : 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-700 rounded-bl-md'
                             }`}
                           >
@@ -846,7 +1135,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ onOpenProfile }) => 
                           <div
                             className={`px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed ${
                               isMe
-                                ? 'bg-rose-600 text-white rounded-br-md'
+                                ? `${activeTheme.myBubble} rounded-br-md`
                                 : 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-700 rounded-bl-md'
                             }`}
                           >
@@ -985,22 +1274,43 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ onOpenProfile }) => 
               ) : (
                 <form
                   onSubmit={handleSend}
-                  className="p-3 border-t border-zinc-200 dark:border-zinc-800 flex items-center gap-2 bg-white dark:bg-zinc-900"
+                  className="p-3 border-t border-zinc-200 dark:border-zinc-800 flex items-center gap-1.5 sm:gap-2 bg-white dark:bg-zinc-900"
                 >
                   <button
                     type="button"
                     onClick={() => attachInputRef.current?.click()}
                     className="w-10 h-10 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-600 dark:text-zinc-300 shrink-0 cursor-pointer"
-                    title="Send photo"
+                    title={viewOnceArmed ? 'Send View-Once Photo' : 'Send photo'}
                     aria-label="Send photo"
                   >
-                    <ImageIcon className="w-5 h-5" />
+                    <ImageIcon className={`w-5 h-5 ${viewOnceArmed ? 'text-amber-500' : ''}`} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !viewOnceArmed;
+                      setViewOnceArmed(next);
+                      showToast(
+                        next
+                          ? 'View-Once armed: next photo disappears after 1 view'
+                          : 'View-Once photo mode off'
+                      );
+                    }}
+                    className={`h-8 px-2 rounded-full text-[11px] font-bold font-mono-num border shrink-0 cursor-pointer transition-colors ${
+                      viewOnceArmed
+                        ? 'bg-amber-500 text-white border-transparent'
+                        : 'border-zinc-200 dark:border-zinc-700 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                    }`}
+                    title="Toggle View-Once for next photo"
+                    aria-label="Toggle View-Once photo"
+                  >
+                    1x
                   </button>
                   <input
                     ref={attachInputRef}
                     type="file"
                     accept="image/*"
-                    onChange={handleAttachmentUpload}
+                    onChange={(e) => void handleAttachmentUpload(e)}
                     className="hidden"
                   />
 
@@ -1018,7 +1328,9 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ onOpenProfile }) => 
                     type="text"
                     value={text}
                     onChange={(e) => setText(e.target.value)}
-                    placeholder="Message..."
+                    placeholder={
+                      viewOnceArmed ? 'Tap photo icon to send 1x photo...' : 'Message... (swipe msg to reply)'
+                    }
                     className="flex-1 h-11 px-4 rounded-full bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/35"
                   />
                   <button
@@ -1123,6 +1435,222 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ onOpenProfile }) => 
               {selectedParticipants.length > 1 ? 'Create Group Chat' : 'Start Chat'}
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Your Note Composer Modal (#2) */}
+      {noteComposerOpen && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveNote}
+            className="w-full max-w-sm rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
+              <h3 className="font-display font-bold text-base">Share a Campus Note</h3>
+              <button
+                type="button"
+                onClick={() => setNoteComposerOpen(false)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-col items-center gap-2 pt-1">
+              <div className="px-3.5 py-2 rounded-2xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-xs font-medium text-center max-w-[240px]">
+                {noteText || 'Drop a 24h status thought...'}
+              </div>
+              <Avatar
+                user={currentUser}
+                size="lg"
+                hasStory
+                isCloseFriends={noteAudience === 'close_friends'}
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-semibold text-zinc-500">Your Note</label>
+                <span className="text-[11px] font-mono-num text-zinc-400">
+                  {noteText.length}/60
+                </span>
+              </div>
+              <input
+                type="text"
+                required
+                maxLength={60}
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
+                placeholder="Studying in the library..."
+                className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">
+                Song or Mood Tag (optional)
+              </label>
+              <div className="relative">
+                <Music className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  maxLength={50}
+                  value={noteMood}
+                  onChange={(e) => setNoteMood(e.target.value)}
+                  placeholder="Lo-fi Beats · Finals Prep"
+                  className="w-full h-10 pl-8 pr-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setNoteAudience('everyone')}
+                className={`py-2 px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                  noteAudience === 'everyone'
+                    ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 border-transparent'
+                    : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'
+                }`}
+              >
+                <Globe className="w-3.5 h-3.5" />
+                <span>Everyone</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setNoteAudience('close_friends')}
+                className={`py-2 px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                  noteAudience === 'close_friends'
+                    ? 'bg-emerald-600 text-white border-transparent'
+                    : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'
+                }`}
+              >
+                <Star className="w-3.5 h-3.5 fill-current" />
+                <span>Close Friends</span>
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              {myNote ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteNote();
+                    setNoteComposerOpen(false);
+                  }}
+                  className="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                >
+                  Clear Note
+                </button>
+              ) : (
+                <span />
+              )}
+              <button
+                type="submit"
+                disabled={!noteText.trim()}
+                className="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-45 text-white text-xs font-semibold cursor-pointer"
+              >
+                Share for 24h
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Classmate Note Reply Modal (#2) */}
+      {activePeerNote && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+          {(() => {
+            const author = state.users.find((u) => u.id === activePeerNote.authorId);
+            return (
+              <form
+                onSubmit={handleSendNoteReply}
+                className="w-full max-w-sm rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 shadow-2xl space-y-4"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <Avatar
+                      user={author}
+                      size="sm"
+                      hasStory={activePeerNote.audience === 'close_friends'}
+                      isCloseFriends={activePeerNote.audience === 'close_friends'}
+                    />
+                    <div>
+                      <div className="text-sm font-semibold">@{author?.username}</div>
+                      <div className="text-[11px] text-zinc-500">
+                        {formatRelativeTime(activePeerNote.createdAt)}
+                        {activePeerNote.audience === 'close_friends' ? ' · Close Friends' : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActivePeerNote(null)}
+                    className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200/80 dark:border-sky-800 space-y-1.5">
+                  <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                    "{activePeerNote.text}"
+                  </p>
+                  {activePeerNote.songOrMood && (
+                    <div className="text-xs text-sky-700 dark:text-sky-300 inline-flex items-center gap-1">
+                      <Music className="w-3 h-3" />
+                      <span>{activePeerNote.songOrMood}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={noteReplyText}
+                    onChange={(e) => setNoteReplyText(e.target.value)}
+                    placeholder={`Reply to @${author?.username}...`}
+                    className="flex-1 h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/35"
+                  />
+                  <button
+                    type="submit"
+                    className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Send
+                  </button>
+                </div>
+              </form>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* Fullscreen View-Once Photo Viewer (#5) */}
+      {viewingOncePhoto && (
+        <div className="fixed inset-0 z-[70] bg-black/95 flex flex-col items-center justify-center p-4">
+          <div className="w-full max-w-md flex items-center justify-between text-white mb-3">
+            <div className="flex items-center gap-2 text-xs font-semibold">
+              <Flame className="w-4 h-4 text-amber-400" />
+              <span>View-Once Photo from {viewingOncePhoto.senderName}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setViewingOncePhoto(null)}
+              className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer"
+              aria-label="Close view-once photo"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <img
+            src={viewingOncePhoto.url}
+            alt="View once"
+            className="max-h-[75vh] max-w-full rounded-2xl object-contain border border-white/15 shadow-2xl"
+          />
+          <p className="text-xs text-zinc-400 mt-3">
+            This photo disappears permanently after closing.
+          </p>
         </div>
       )}
     </div>

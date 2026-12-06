@@ -12,6 +12,7 @@ import {
   Phone,
   Settings,
   Shield,
+  Star,
   Sun,
   Tag,
   Trash2,
@@ -24,6 +25,7 @@ import { useHallPass } from '../../context/HallPassContext';
 import { GradeLevel, Post, StoryHighlight } from '../../types/hallpass';
 import { processAvatarFile } from '../../utils/mediaStorage';
 import { Avatar } from '../common/Avatar';
+import { CloseFriendsModal } from '../common/CloseFriendsModal';
 import { MediaRenderer } from '../common/MediaRenderer';
 import { PermissionsStorageModal } from '../common/PermissionsStorageModal';
 import { ProfilePhotoModal } from '../common/ProfilePhotoModal';
@@ -60,6 +62,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [permissionsModalOpen, setPermissionsModalOpen] = useState(false);
+  const [closeFriendsOpen, setCloseFriendsOpen] = useState(false);
   const [listModal, setListModal] = useState<'followers' | 'following' | null>(null);
   const [activeHighlight, setActiveHighlight] = useState<StoryHighlight | null>(null);
 
@@ -78,6 +81,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const isOwn = user.id === currentUser.id;
   const isFollowing = currentUser.following.includes(user.id);
+  const activeNote = state.notes.find(
+    (n) =>
+      n.authorId === user.id &&
+      new Date(n.expiresAt).getTime() > Date.now() &&
+      (n.audience !== 'close_friends' ||
+        n.authorId === currentUser.id ||
+        (n.visibleToIds || []).includes(currentUser.id) ||
+        (user.closeFriends || []).includes(currentUser.id))
+  );
 
   const userPosts = state.posts.filter((p) => p.authorId === user.id);
   const userReels = state.reels.filter((r) => r.authorId === user.id);
@@ -206,6 +218,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     </button>
                     <button
                       type="button"
+                      onClick={() => setCloseFriendsOpen(true)}
+                      className="px-3.5 py-2 rounded-xl border border-emerald-500/40 bg-emerald-50/70 dark:bg-emerald-950/35 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Star className="w-3.5 h-3.5 fill-current" />
+                      <span>Close Friends ({(user.closeFriends || []).length})</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setSettingsOpen(true)}
                       className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold cursor-pointer"
                     >
@@ -321,6 +341,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed max-w-xl">
                 {user.bio}
               </p>
+              {activeNote && (
+                <div className="inline-flex items-center gap-2 mt-1.5 px-3 py-1.5 rounded-2xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200/80 dark:border-sky-800 text-xs text-sky-900 dark:text-sky-100">
+                  <span className="font-semibold">Note:</span>
+                  <span>{activeNote.text}</span>
+                  {activeNote.songOrMood && (
+                    <span className="text-sky-600 dark:text-sky-400">· {activeNote.songOrMood}</span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -728,10 +757,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
                 <div className="flex items-center gap-2 text-sm font-display font-bold">
                   <Info className="w-4 h-4 text-rose-500" />
-                  <span>About Konnect</span>
+                  <span>About KONNECT</span>
                 </div>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Konnect is a high school social network designed exclusively for campus life, clubs, sports highlights, and student communities.
+                  KONNECT is a high school social network designed exclusively for campus life, clubs, sports highlights, and student communities.
                 </p>
                 <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 pt-1">
                   Created by TERI
@@ -756,6 +785,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       {permissionsModalOpen && (
         <PermissionsStorageModal onClose={() => setPermissionsModalOpen(false)} />
+      )}
+
+      {closeFriendsOpen && (
+        <CloseFriendsModal onClose={() => setCloseFriendsOpen(false)} />
       )}
 
       {photoModalOpen && isOwn && (

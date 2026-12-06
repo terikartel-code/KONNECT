@@ -7,7 +7,7 @@ interface VerifiedBadgeProps {
 
 export const VerifiedBadge: React.FC<VerifiedBadgeProps> = ({
   size = 'sm',
-  title = 'Verified on Konnect',
+  title = 'Verified on KONNECT',
 }) => {
   const dim = size === 'xs' ? 'w-3.5 h-3.5' : size === 'md' ? 'w-5 h-5' : 'w-4 h-4';
   return (
