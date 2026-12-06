@@ -1,0 +1,8 @@
+{
+  "name": "HallPass",
+  "description": "An Instagram-inspired social network designed exclusively for high school students. Created by TERI.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

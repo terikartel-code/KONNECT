@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  body {
+    font-family: var(--font-body);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Watery Blue Background Surface (Light & Dark) */
+.watery-bg {
+  background-color: #dcf1fc;
+  background-image:
+    radial-gradient(at 10% 15%, rgba(125, 211, 252, 0.58) 0px, transparent 50%),
+    radial-gradient(at 88% 12%, rgba(56, 189, 248, 0.36) 0px, transparent 48%),
+    radial-gradient(at 80% 85%, rgba(165, 243, 252, 0.58) 0px, transparent 54%),
+    radial-gradient(at 18% 82%, rgba(147, 197, 253, 0.42) 0px, transparent 50%),
+    linear-gradient(155deg, #e8f7fe 0%, #ccecfb 48%, #def4fd 100%);
+  background-attachment: fixed;
+}
+
+.dark .watery-bg {
+  background-color: #061826;
+  background-image:
+    radial-gradient(at 12% 14%, rgba(14, 116, 144, 0.38) 0px, transparent 50%),
+    radial-gradient(at 88% 18%, rgba(2, 132, 199, 0.28) 0px, transparent 48%),
+    radial-gradient(at 74% 86%, rgba(8, 145, 178, 0.25) 0px, transparent 52%),
+    radial-gradient(at 16% 84%, rgba(30, 64, 175, 0.22) 0px, transparent 50%),
+    linear-gradient(155deg, #051421 0%, #092338 52%, #061a2b 100%);
+  background-attachment: fixed;
+}
+
+/* Instagram Story Gradient Ring */
+.story-ring {
+  background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+}
+
+/* Hide scrollbars cleanly */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Double-tap heart burst animation */
+@keyframes heart-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(0.95);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+.animate-heart-burst {
+  animation: heart-burst 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes subtle-reel-pan {
+  0% {
+    transform: scale(1.02) translateY(0%);
+  }
+  50% {
+    transform: scale(1.08) translateY(-1.5%);
+  }
+  100% {
+    transform: scale(1.02) translateY(0%);
+  }
+}
+
+.animate-reel-motion {
+  animation: subtle-reel-pan 12s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-heart-burst,
+  .animate-reel-motion {
+    animation: none !important;
+  }
+}

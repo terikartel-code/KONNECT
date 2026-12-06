@@ -1,11 +1,29 @@
-<div align="center">
+# Konnect — High School Social Network
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Created by **TERI**.
 
-  <h1>Built with AI Studio</h2>
+Konnect is a responsive, Instagram-inspired high school social web application built with React, TypeScript, Vite, and Tailwind CSS. It runs completely client-side with zero external database setup (`localStorage` + IndexedDB Media Vault) and comes pre-seeded with campus students, clubs, posts, stories, reels, direct messages, calls, and moderation reports.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Running Locally
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Start the development server (runs on port 3000):
+   ```bash
+   npm run dev
+   ```
+3. Build for production:
+   ```bash
+   npm run build
+   ```
+4. Type-check:
+   ```bash
+   npm run lint
+   ```
 
-</div>
+## Seeded Campus Accounts
+
+- **Student**: `maya.lin` / `password123` (or `jordan_k27` / `password123`)
+- **Admin Command Dashboard**: `teri_admin` (or `admin@konnect.edu`) / `konnect2026`
