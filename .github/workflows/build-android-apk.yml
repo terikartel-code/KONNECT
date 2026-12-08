@@ -33,6 +33,12 @@ jobs:
       - name: Build web app
         run: npm run build
 
+      - name: Cache Android debug keystore for seamless APK updates
+        uses: actions/cache@v4
+        with:
+          path: ~/.android
+          key: android-debug-keystore-v1
+
       - name: Sync Capacitor Android project
         run: |
           if [ ! -d "android" ]; then

@@ -690,7 +690,7 @@
         },
         "type": {
           "type": "string",
-          "enum": ["like", "comment", "follow", "story_reply", "verified", "broadcast", "warning", "mention", "call", "confession"]
+          "enum": ["like", "comment", "follow", "story_reply", "verified", "broadcast", "warning", "mention", "call", "confession", "payment"]
         },
         "title": {
           "type": "string",
@@ -821,9 +821,157 @@
       },
       "required": ["id", "authorId", "active", "title", "body", "targetGrade", "pinned", "createdAt"]
     },
+    "PaymentOrder": {
+      "title": "PaymentOrder",
+      "description": "Uganda Mobile Money (MTN MoMo / Airtel Money) order awaiting admin confirmation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "buyerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["mtn_momo", "airtel_money"]
+        },
+        "productType": {
+          "type": "string",
+          "enum": ["blue_tick", "vip_flair", "pinned_shoutout", "market_boost"]
+        },
+        "amountUgx": {
+          "type": "integer"
+        },
+        "transactionId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "senderPhone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "targetListingId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "buyerId",
+        "provider",
+        "productType",
+        "amountUgx",
+        "transactionId",
+        "senderPhone",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MarketListing": {
+      "title": "MarketListing",
+      "description": "School Plug student marketplace listing.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "sellerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 90
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 400
+        },
+        "priceUgx": {
+          "type": "integer"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Snacks & Drinks", "Books & Notes", "Fashion & Kicks", "Tech & Gear", "Services"]
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["New", "Like New", "Service"]
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 300000
+        },
+        "contactNote": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "isBoosted": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "sold"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "sellerId",
+        "title",
+        "description",
+        "priceUgx",
+        "category",
+        "condition",
+        "isBoosted",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "PlatformSettings": {
       "title": "PlatformSettings",
-      "description": "Global platform feature toggles and trending topics.",
+      "description": "Global platform feature toggles, Uganda Mobile Money settings, and APK update info.",
       "type": "object",
       "properties": {
         "allowStoryReplies": { "type": "boolean" },
@@ -834,6 +982,15 @@
         "maintenanceMode": { "type": "boolean" },
         "signupsOpen": { "type": "boolean" },
         "trendingHashtags": { "type": "array" },
+        "mtnMomoNumber": { "type": "string", "maxLength": 40 },
+        "airtelMoneyNumber": { "type": "string", "maxLength": 40 },
+        "momoRecipientName": { "type": "string", "maxLength": 80 },
+        "vipBadgePriceUgx": { "type": "integer" },
+        "shoutoutPriceUgx": { "type": "integer" },
+        "marketBoostPriceUgx": { "type": "integer" },
+        "latestAppVersion": { "type": "string", "maxLength": 24 },
+        "apkDownloadUrl": { "type": "string", "maxLength": 400 },
+        "updateNotes": { "type": "string", "maxLength": 300 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
@@ -845,6 +1002,15 @@
         "maintenanceMode",
         "signupsOpen",
         "trendingHashtags",
+        "mtnMomoNumber",
+        "airtelMoneyNumber",
+        "momoRecipientName",
+        "vipBadgePriceUgx",
+        "shoutoutPriceUgx",
+        "marketBoostPriceUgx",
+        "latestAppVersion",
+        "apkDownloadUrl",
+        "updateNotes",
         "updatedAt"
       ]
     }
@@ -906,9 +1072,17 @@
       "schema": { "$ref": "#/entities/SchoolAnnouncement" },
       "description": "Official school broadcasts published by administration."
     },
+    "/paymentOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/PaymentOrder" },
+      "description": "Mobile Money orders submitted by students for admin approval."
+    },
+    "/marketListings/{listingId}": {
+      "schema": { "$ref": "#/entities/MarketListing" },
+      "description": "School Plug student marketplace listings."
+    },
     "/settings/{settingId}": {
       "schema": { "$ref": "#/entities/PlatformSettings" },
-      "description": "App-wide feature toggles and trending topics."
+      "description": "App-wide feature toggles, MoMo config, and APK update settings."
     }
   }
 }

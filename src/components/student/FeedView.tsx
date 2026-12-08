@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Megaphone, MessageSquareHeart, Plus, Sparkles } from 'lucide-react';
+import { Megaphone, MessageSquareHeart, Plus, ShoppingBag, Sparkles } from 'lucide-react';
 import { useHallPass } from '../../context/HallPassContext';
 import { formatRelativeTime } from '../../utils/time';
 import { Avatar } from '../common/Avatar';
@@ -12,6 +12,8 @@ interface FeedViewProps {
   onOpenCreateStory: () => void;
   onOpenProfile: (userId: string) => void;
   onSearchTag: (tag: string) => void;
+  onOpenMarket: () => void;
+  onOpenShop: () => void;
 }
 
 export const FeedView: React.FC<FeedViewProps> = ({
@@ -19,6 +21,8 @@ export const FeedView: React.FC<FeedViewProps> = ({
   onOpenCreateStory,
   onOpenProfile,
   onSearchTag,
+  onOpenMarket,
+  onOpenShop,
 }) => {
   const { state, currentUser, toggleFollow } = useHallPass();
   const [feedFilter, setFeedFilter] = useState<'all' | 'following' | 'confessions'>('all');
@@ -248,6 +252,30 @@ export const FeedView: React.FC<FeedViewProps> = ({
               </div>
             </div>
           </div>
+        </div>
+
+        {/* School Plug & Boosts Quick Jump */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenMarket}
+            className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-rose-400 rounded-2xl p-3.5 text-left transition-colors cursor-pointer"
+          >
+            <ShoppingBag className="w-4 h-4 text-rose-600 dark:text-rose-400 mb-1.5" />
+            <div className="font-display font-bold text-xs">School Plug</div>
+            <div className="text-[11px] text-zinc-500 font-mono-num">
+              {state.marketListings.filter((m) => m.status === 'active').length} items
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenShop}
+            className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-amber-400 rounded-2xl p-3.5 text-left transition-colors cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4 text-amber-500 mb-1.5" />
+            <div className="font-display font-bold text-xs">MoMo Shop</div>
+            <div className="text-[11px] text-zinc-500">Blue Tick & Boosts</div>
+          </button>
         </div>
 
         {/* Trending High School Topics */}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Compass,
+  Download,
   Film,
   Heart,
   Home,
@@ -10,15 +11,21 @@ import {
   PlusSquare,
   Shield,
   ShieldCheck,
+  ShoppingBag,
+  Sparkles,
   Sun,
   Wrench,
 } from 'lucide-react';
 import { useHallPass } from '../../context/HallPassContext';
+import { PaymentProductType } from '../../types/hallpass';
+import { CURRENT_APP_VERSION, compareSemver } from '../../version';
 import { Avatar } from '../common/Avatar';
 import { PermissionsStorageModal } from '../common/PermissionsStorageModal';
+import { UpdateNoticeModal } from '../common/UpdateNoticeModal';
 import { CreateModal } from './CreateModal';
 import { ExploreView } from './ExploreView';
 import { FeedView } from './FeedView';
+import { KonnectShopModal } from './KonnectShopModal';
 import { MessagesView } from './MessagesView';
 import { NotificationsView } from './NotificationsView';
 import { ProfileView } from './ProfileView';
@@ -40,11 +47,21 @@ export const StudentShell: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [profileUserId, setProfileUserId] = useState<string>(currentUser?.id || '');
   const [exploreQuery, setExploreQuery] = useState('');
+  const [exploreMode, setExploreMode] = useState<'posts' | 'market'>('posts');
   const [storyAuthorId, setStoryAuthorId] = useState<string | null>(null);
   const [createMode, setCreateMode] = useState<'post' | 'story' | 'reel' | null>(null);
   const [permissionsOpen, setPermissionsOpen] = useState(false);
+  const [shopConfig, setShopConfig] = useState<{
+    open: boolean;
+    product?: PaymentProductType;
+    listingId?: string;
+  } | null>(null);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
 
   if (!currentUser) return null;
+
+  const latestVersion = state.settings.latestAppVersion || CURRENT_APP_VERSION;
+  const hasUpdate = compareSemver(latestVersion, CURRENT_APP_VERSION) > 0;
 
   // Maintenance Mode check for non-admin users
   if (state.settings.maintenanceMode && currentUser.role !== 'admin') {
@@ -86,7 +103,14 @@ export const StudentShell: React.FC = () => {
   };
 
   const openSearchTag = (tag: string) => {
+    setExploreMode('posts');
     setExploreQuery(tag);
+    setActiveTab('explore');
+  };
+
+  const openMarket = () => {
+    setExploreQuery('');
+    setExploreMode('market');
     setActiveTab('explore');
   };
 
@@ -140,16 +164,33 @@ export const StudentShell: React.FC = () => {
             </button>
           )}
 
+          {hasUpdate && (
+            <button
+              type="button"
+              onClick={() => setUpdateModalOpen(true)}
+              className="w-full px-3 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Download className="w-4 h-4" />
+                <span>Update v{latestVersion} Ready</span>
+              </span>
+              <span className="text-[10px] font-mono-num opacity-90">APK</span>
+            </button>
+          )}
+
           {/* Nav Links */}
           <nav className="space-y-1">
             {navItems.map(({ id, label, Icon, badge }) => {
-              const active = activeTab === id;
+              const active = activeTab === id && (id !== 'explore' || exploreMode === 'posts');
               return (
                 <button
                   key={id}
                   type="button"
                   onClick={() => {
-                    if (id === 'explore') setExploreQuery('');
+                    if (id === 'explore') {
+                      setExploreQuery('');
+                      setExploreMode('posts');
+                    }
                     setActiveTab(id);
                   }}
                   className={`w-full flex items-center justify-between px-3 py-3 rounded-xl text-sm transition-colors cursor-pointer ${
@@ -170,6 +211,34 @@ export const StudentShell: React.FC = () => {
                 </button>
               );
             })}
+
+            <button
+              type="button"
+              onClick={openMarket}
+              className={`w-full flex items-center gap-3.5 px-3 py-3 rounded-xl text-sm transition-colors cursor-pointer ${
+                activeTab === 'explore' && exploreMode === 'market'
+                  ? 'font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50'
+                  : 'font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 hover:text-zinc-950 dark:hover:text-zinc-100'
+              }`}
+            >
+              <ShoppingBag
+                className={`w-5 h-5 ${
+                  activeTab === 'explore' && exploreMode === 'market'
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : ''
+                }`}
+              />
+              <span>School Plug</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShopConfig({ open: true, product: 'blue_tick' })}
+              className="w-full flex items-center gap-3.5 px-3 py-3 rounded-xl text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors cursor-pointer"
+            >
+              <Sparkles className="w-5 h-5 text-amber-500" />
+              <span>Boosts & MoMo Shop</span>
+            </button>
 
             <button
               type="button"
@@ -224,14 +293,17 @@ export const StudentShell: React.FC = () => {
             <span>Log Out</span>
           </button>
 
-          <div className="px-3 pt-2 text-[11px] text-zinc-400 dark:text-zinc-500">
-            Created by <span className="font-semibold text-zinc-600 dark:text-zinc-300">TERI</span>
+          <div className="px-3 pt-2 text-[11px] text-zinc-400 dark:text-zinc-500 flex items-center justify-between">
+            <span>
+              Created by <span className="font-semibold text-zinc-600 dark:text-zinc-300">TERI</span>
+            </span>
+            <span className="font-mono-num">v{CURRENT_APP_VERSION}</span>
           </div>
         </div>
       </aside>
 
       {/* Mobile Compact Top Bar (<= 52px) */}
-      <header className="lg:hidden sticky top-0 z-30 h-12 px-4 bg-white/88 dark:bg-slate-950/85 backdrop-blur-md border-b border-sky-200/80 dark:border-sky-900/60 flex items-center justify-between">
+      <header className="lg:hidden sticky top-0 z-30 h-12 px-3 bg-white/88 dark:bg-slate-950/85 backdrop-blur-md border-b border-sky-200/80 dark:border-sky-900/60 flex items-center justify-between">
         <button
           type="button"
           onClick={() => setActiveTab('home')}
@@ -245,16 +317,34 @@ export const StudentShell: React.FC = () => {
           <span className="font-brand font-extrabold text-base">KONNECT</span>
         </button>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           {currentUser.role === 'admin' && state.adminStudentPreview && (
             <button
               type="button"
               onClick={() => setAdminStudentPreview(false)}
-              className="px-2.5 py-1 rounded-lg bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-[11px] font-semibold mr-1 cursor-pointer"
+              className="px-2 py-1 rounded-lg bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-[11px] font-semibold mr-1 cursor-pointer"
             >
               Admin
             </button>
           )}
+          {hasUpdate && (
+            <button
+              type="button"
+              onClick={() => setUpdateModalOpen(true)}
+              className="w-10 h-10 rounded-xl flex items-center justify-center text-rose-600 dark:text-rose-400 cursor-pointer"
+              aria-label="Update available"
+            >
+              <Download className="w-5 h-5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShopConfig({ open: true, product: 'blue_tick' })}
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-amber-500 cursor-pointer"
+            aria-label="Boosts and MoMo Shop"
+          >
+            <Sparkles className="w-5 h-5" />
+          </button>
           <button
             type="button"
             onClick={toggleTheme}
@@ -296,10 +386,21 @@ export const StudentShell: React.FC = () => {
             onOpenCreateStory={() => setCreateMode('story')}
             onOpenProfile={openProfile}
             onSearchTag={openSearchTag}
+            onOpenMarket={openMarket}
+            onOpenShop={() => setShopConfig({ open: true, product: 'blue_tick' })}
           />
         )}
         {activeTab === 'explore' && (
-          <ExploreView initialQuery={exploreQuery} onOpenProfile={openProfile} />
+          <ExploreView
+            initialQuery={exploreQuery}
+            initialMode={exploreMode}
+            onModeChange={setExploreMode}
+            onOpenProfile={openProfile}
+            onMessageSeller={handleMessageUser}
+            onOpenBoostShop={(listingId) =>
+              setShopConfig({ open: true, product: 'market_boost', listingId })
+            }
+          />
         )}
         {activeTab === 'reels' && <ReelsView onOpenProfile={openProfile} />}
         {activeTab === 'messages' && <MessagesView onOpenProfile={openProfile} />}
@@ -389,6 +490,18 @@ export const StudentShell: React.FC = () => {
 
       {permissionsOpen && (
         <PermissionsStorageModal onClose={() => setPermissionsOpen(false)} />
+      )}
+
+      {shopConfig?.open && (
+        <KonnectShopModal
+          initialProduct={shopConfig.product}
+          initialListingId={shopConfig.listingId}
+          onClose={() => setShopConfig(null)}
+        />
+      )}
+
+      {updateModalOpen && (
+        <UpdateNoticeModal onClose={() => setUpdateModalOpen(false)} />
       )}
     </div>
   );

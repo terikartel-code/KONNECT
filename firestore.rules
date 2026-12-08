@@ -285,7 +285,7 @@ service cloud.firestore {
         isValidId(data.id) &&
         data.recipientId is string && data.recipientId.size() >= 1 && data.recipientId.size() <= 128 &&
         isValidId(data.actorId) &&
-        data.type in ['like', 'comment', 'follow', 'story_reply', 'verified', 'broadcast', 'warning', 'mention', 'call', 'confession'] &&
+        data.type in ['like', 'comment', 'follow', 'story_reply', 'verified', 'broadcast', 'warning', 'mention', 'call', 'confession', 'payment'] &&
         data.title is string && data.title.size() <= 120 &&
         data.body is string && data.body.size() <= 320 &&
         (!('postId' in data) || (data.postId is string && data.postId.size() <= 128)) &&
@@ -333,11 +333,17 @@ service cloud.firestore {
     function isValidSettings(data) {
       return data.keys().hasAll([
           'allowStoryReplies', 'allowGroupDMs', 'allowVoiceVideoCalls', 'allowVoiceNotes',
-          'allowDisappearingDMs', 'maintenanceMode', 'signupsOpen', 'trendingHashtags', 'updatedAt'
+          'allowDisappearingDMs', 'maintenanceMode', 'signupsOpen', 'trendingHashtags',
+          'mtnMomoNumber', 'airtelMoneyNumber', 'momoRecipientName',
+          'vipBadgePriceUgx', 'shoutoutPriceUgx', 'marketBoostPriceUgx',
+          'latestAppVersion', 'apkDownloadUrl', 'updateNotes', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
           'allowStoryReplies', 'allowGroupDMs', 'allowVoiceVideoCalls', 'allowVoiceNotes',
-          'allowDisappearingDMs', 'maintenanceMode', 'signupsOpen', 'trendingHashtags', 'updatedAt'
+          'allowDisappearingDMs', 'maintenanceMode', 'signupsOpen', 'trendingHashtags',
+          'mtnMomoNumber', 'airtelMoneyNumber', 'momoRecipientName',
+          'vipBadgePriceUgx', 'shoutoutPriceUgx', 'marketBoostPriceUgx',
+          'latestAppVersion', 'apkDownloadUrl', 'updateNotes', 'updatedAt'
         ]) &&
         data.allowStoryReplies is bool &&
         data.allowGroupDMs is bool &&
@@ -347,6 +353,64 @@ service cloud.firestore {
         data.maintenanceMode is bool &&
         data.signupsOpen is bool &&
         isStringListBounded(data.trendingHashtags, 25) &&
+        data.mtnMomoNumber is string && data.mtnMomoNumber.size() <= 40 &&
+        data.airtelMoneyNumber is string && data.airtelMoneyNumber.size() <= 40 &&
+        data.momoRecipientName is string && data.momoRecipientName.size() <= 80 &&
+        data.vipBadgePriceUgx is int && data.vipBadgePriceUgx >= 500 && data.vipBadgePriceUgx <= 5000000 &&
+        data.shoutoutPriceUgx is int && data.shoutoutPriceUgx >= 500 && data.shoutoutPriceUgx <= 5000000 &&
+        data.marketBoostPriceUgx is int && data.marketBoostPriceUgx >= 500 && data.marketBoostPriceUgx <= 5000000 &&
+        data.latestAppVersion is string && data.latestAppVersion.size() >= 1 && data.latestAppVersion.size() <= 24 &&
+        data.apkDownloadUrl is string && data.apkDownloadUrl.size() <= 400 &&
+        data.updateNotes is string && data.updateNotes.size() <= 300 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentOrder(data) {
+      return data.keys().hasAll([
+          'id', 'buyerId', 'provider', 'productType', 'amountUgx',
+          'transactionId', 'senderPhone', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'buyerId', 'provider', 'productType', 'amountUgx',
+          'transactionId', 'senderPhone', 'details', 'targetListingId',
+          'status', 'adminNote', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.buyerId) &&
+        data.provider in ['mtn_momo', 'airtel_money'] &&
+        data.productType in ['blue_tick', 'vip_flair', 'pinned_shoutout', 'market_boost'] &&
+        data.amountUgx is int && data.amountUgx >= 500 && data.amountUgx <= 5000000 &&
+        data.transactionId is string && data.transactionId.size() >= 3 && data.transactionId.size() <= 80 &&
+        data.senderPhone is string && data.senderPhone.size() >= 6 && data.senderPhone.size() <= 30 &&
+        (!('details' in data) || (data.details is string && data.details.size() <= 240)) &&
+        (!('targetListingId' in data) || (data.targetListingId is string && data.targetListingId.size() <= 128)) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 200)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMarketListing(data) {
+      return data.keys().hasAll([
+          'id', 'sellerId', 'title', 'description', 'priceUgx', 'category',
+          'condition', 'isBoosted', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'sellerId', 'title', 'description', 'priceUgx', 'category',
+          'condition', 'imageUrl', 'contactNote', 'isBoosted', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.sellerId) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 90 &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 400 &&
+        data.priceUgx is int && data.priceUgx >= 0 && data.priceUgx <= 50000000 &&
+        data.category in ['Snacks & Drinks', 'Books & Notes', 'Fashion & Kicks', 'Tech & Gear', 'Services'] &&
+        data.condition in ['New', 'Like New', 'Service'] &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 300000)) &&
+        (!('contactNote' in data) || (data.contactNote is string && data.contactNote.size() <= 100)) &&
+        data.isBoosted is bool &&
+        data.status in ['active', 'sold'] &&
+        data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
 
@@ -703,6 +767,53 @@ service cloud.firestore {
       allow create, update: if isAdmin() && isValidId(settingId) && isValidSettings(incoming()) &&
         incoming().updatedAt == request.time;
       allow delete: if false;
+    }
+
+    // --- UGANDA MOBILE MONEY ORDERS (#1) ---
+    match /paymentOrders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().buyerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().buyerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(orderId) && isValidPaymentOrder(incoming()) &&
+        incoming().id == orderId &&
+        incoming().buyerId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow update: if isAdmin() && isValidId(orderId) && isValidPaymentOrder(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().buyerId == existing().buyerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // --- SCHOOL PLUG MARKETPLACE (#3) ---
+    match /marketListings/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId) && existing().status in ['active', 'sold'];
+      allow list: if isSignedIn() && existing().status in ['active', 'sold'];
+      allow create: if isVerifiedUser() && isValidId(listingId) && isValidMarketListing(incoming()) &&
+        incoming().id == listingId &&
+        incoming().sellerId == request.auth.uid &&
+        incoming().isBoosted == false &&
+        incoming().status == 'active' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow update: if isVerifiedUser() && isValidId(listingId) && isValidMarketListing(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().sellerId == existing().sellerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().sellerId == request.auth.uid &&
+            incoming().isBoosted == existing().isBoosted &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'priceUgx', 'category', 'condition', 'contactNote', 'status', 'updatedAt'
+            ]))
+        );
+      allow delete: if isSignedIn() && isValidId(listingId) && (existing().sellerId == request.auth.uid || isAdmin());
     }
   }
 }

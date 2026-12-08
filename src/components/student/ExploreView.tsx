@@ -1,27 +1,53 @@
-import React, { useState } from 'react';
-import { Heart, MessageCircle, Search, TrendingUp, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Compass, Heart, MessageCircle, Search, ShoppingBag, TrendingUp, X } from 'lucide-react';
 import { useHallPass } from '../../context/HallPassContext';
 import { ExploreCategory, Post } from '../../types/hallpass';
 import { Avatar } from '../common/Avatar';
 import { MediaRenderer } from '../common/MediaRenderer';
 import { VerifiedBadge } from '../common/VerifiedBadge';
+import { CampusMarketplace } from './CampusMarketplace';
 import { PostCard } from './PostCard';
 
 interface ExploreViewProps {
   initialQuery?: string;
+  initialMode?: 'posts' | 'market';
+  onModeChange?: (mode: 'posts' | 'market') => void;
   onOpenProfile: (userId: string) => void;
+  onMessageSeller: (sellerId: string) => void;
+  onOpenBoostShop: (listingId: string) => void;
 }
 
 const CATEGORIES: ExploreCategory[] = ['All', 'Sports', 'Clubs', 'Memes', 'Events'];
 
 export const ExploreView: React.FC<ExploreViewProps> = ({
   initialQuery = '',
+  initialMode = 'posts',
+  onModeChange,
   onOpenProfile,
+  onMessageSeller,
+  onOpenBoostShop,
 }) => {
   const { state } = useHallPass();
+  const [mode, setMode] = useState<'posts' | 'market'>(initialMode);
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState<ExploreCategory>('All');
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
+
+  useEffect(() => {
+    if (initialQuery) {
+      setQuery(initialQuery);
+      setMode('posts');
+    }
+  }, [initialQuery]);
+
+  const switchMode = (next: 'posts' | 'market') => {
+    setMode(next);
+    onModeChange?.(next);
+  };
 
   const q = query.trim().toLowerCase();
 
@@ -55,54 +81,97 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
 
   return (
     <div className="max-w-5xl mx-auto py-4 lg:py-6 px-3 sm:px-4 space-y-5">
-      {/* Search Bar */}
-      <div className="relative">
-        <Search className="w-4 h-4 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search students, clubs, locations, or #hashtags..."
-          className="w-full h-12 pl-11 pr-10 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/35"
-        />
-        {query && (
+      {/* Mode Switcher: Posts & Clubs | School Plug */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
           <button
             type="button"
-            onClick={() => setQuery('')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center cursor-pointer"
-            aria-label="Clear search"
+            onClick={() => switchMode('posts')}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              mode === 'posts'
+                ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-sm'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+            }`}
           >
-            <X className="w-4 h-4 text-zinc-500" />
+            <Compass className="w-3.5 h-3.5" />
+            <span>Posts & Clubs</span>
           </button>
-        )}
+          <button
+            type="button"
+            onClick={() => switchMode('market')}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              mode === 'market'
+                ? 'bg-white dark:bg-zinc-800 text-rose-600 dark:text-rose-400 shadow-sm'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+            }`}
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>School Plug</span>
+          </button>
+        </div>
+        <span className="text-xs text-zinc-500 font-mono-num">
+          {mode === 'market'
+            ? `${state.marketListings.filter((m) => m.status === 'active').length} active listings`
+            : `${filteredPosts.length} campus posts`}
+        </span>
       </div>
 
-      {/* Trending High School Topics */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4">
-        <div className="flex items-center gap-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-2.5">
-          <TrendingUp className="w-3.5 h-3.5 text-rose-500" />
-          <span>Trending Campus Topics</span>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {state.settings.trendingHashtags.map((tag) => {
-            const active = q === tag.toLowerCase();
-            return (
+      {mode === 'market' ? (
+        <CampusMarketplace
+          onOpenProfile={onOpenProfile}
+          onMessageSeller={onMessageSeller}
+          onOpenBoostShop={onOpenBoostShop}
+        />
+      ) : (
+        <>
+          {/* Search Bar */}
+          <div className="relative">
+            <Search className="w-4 h-4 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search students, clubs, locations, or #hashtags..."
+              className="w-full h-12 pl-11 pr-10 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/35"
+            />
+            {query && (
               <button
-                key={tag}
                 type="button"
-                onClick={() => setQuery(active ? '' : tag)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-rose-600 text-white border-transparent'
-                    : 'bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 hover:border-rose-400'
-                }`}
+                onClick={() => setQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center cursor-pointer"
+                aria-label="Clear search"
               >
-                {tag}
+                <X className="w-4 h-4 text-zinc-500" />
               </button>
-            );
-          })}
-        </div>
-      </div>
+            )}
+          </div>
+
+          {/* Trending High School Topics */}
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4">
+            <div className="flex items-center gap-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-2.5">
+              <TrendingUp className="w-3.5 h-3.5 text-rose-500" />
+              <span>Trending Campus Topics</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {state.settings.trendingHashtags.map((tag) => {
+                const active = q === tag.toLowerCase();
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setQuery(active ? '' : tag)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-rose-600 text-white border-transparent'
+                        : 'bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 hover:border-rose-400'
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
       {/* Matching People & Clubs */}
       {matchingUsers.length > 0 && (
@@ -213,6 +282,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             />
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

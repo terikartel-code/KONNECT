@@ -262,7 +262,8 @@ export type NotificationType =
   | 'warning'
   | 'mention'
   | 'call'
-  | 'confession';
+  | 'confession'
+  | 'payment';
 
 export interface NotificationItem {
   id: string;
@@ -304,6 +305,55 @@ export interface SchoolAnnouncement {
   createdAt: string;
 }
 
+export type MobileMoneyProvider = 'mtn_momo' | 'airtel_money';
+
+export type PaymentProductType =
+  | 'blue_tick'
+  | 'vip_flair'
+  | 'pinned_shoutout'
+  | 'market_boost';
+
+export type PaymentOrderStatus = 'pending' | 'approved' | 'rejected';
+
+export interface PaymentOrder {
+  id: string;
+  buyerId: string;
+  provider: MobileMoneyProvider;
+  productType: PaymentProductType;
+  amountUgx: number;
+  transactionId: string;
+  senderPhone: string;
+  details?: string;
+  targetListingId?: string;
+  status: PaymentOrderStatus;
+  adminNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type MarketCategory =
+  | 'Snacks & Drinks'
+  | 'Books & Notes'
+  | 'Fashion & Kicks'
+  | 'Tech & Gear'
+  | 'Services';
+
+export interface MarketListing {
+  id: string;
+  sellerId: string;
+  title: string;
+  description: string;
+  priceUgx: number;
+  category: MarketCategory;
+  condition: 'New' | 'Like New' | 'Service';
+  imageUrl?: string;
+  contactNote?: string;
+  isBoosted: boolean;
+  status: 'active' | 'sold';
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PlatformSettings {
   allowStoryReplies: boolean;
   allowGroupDMs: boolean;
@@ -313,6 +363,15 @@ export interface PlatformSettings {
   maintenanceMode: boolean;
   signupsOpen: boolean;
   trendingHashtags: string[];
+  mtnMomoNumber: string;
+  airtelMoneyNumber: string;
+  momoRecipientName: string;
+  vipBadgePriceUgx: number;
+  shoutoutPriceUgx: number;
+  marketBoostPriceUgx: number;
+  latestAppVersion: string;
+  apkDownloadUrl: string;
+  updateNotes: string;
 }
 
 export interface DailyMetric {
@@ -329,6 +388,8 @@ export interface HallPassState {
   reels: Reel[];
   notes: CampusNote[];
   confessions: Confession[];
+  paymentOrders: PaymentOrder[];
+  marketListings: MarketListing[];
   chats: ChatThread[];
   calls: CallRecord[];
   notifications: NotificationItem[];

@@ -40,9 +40,14 @@ import {
   ExploreCategory,
   GradeLevel,
   HallPassState,
+  MarketCategory,
+  MarketListing,
   MediaAsset,
+  MobileMoneyProvider,
   ModerationReport,
   NotificationItem,
+  PaymentOrder,
+  PaymentProductType,
   PlatformSettings,
   Post,
   Reel,
@@ -265,6 +270,31 @@ interface HallPassContextValue {
   ) => void;
   adminDeleteAnnouncement: (announcementId: string) => void;
   adminUpdateSettings: (updates: Partial<PlatformSettings>) => void;
+  // Uganda Mobile Money Shop & School Plug Marketplace
+  submitPaymentOrder: (input: {
+    provider: MobileMoneyProvider;
+    productType: PaymentProductType;
+    transactionId: string;
+    senderPhone: string;
+    details?: string;
+    targetListingId?: string;
+  }) => { ok: boolean; error?: string };
+  adminResolvePaymentOrder: (
+    orderId: string,
+    decision: 'approved' | 'rejected',
+    adminNote?: string
+  ) => void;
+  createMarketListing: (input: {
+    title: string;
+    description: string;
+    priceUgx: number;
+    category: MarketCategory;
+    condition: 'New' | 'Like New' | 'Service';
+    imageUrl?: string;
+    contactNote?: string;
+  }) => void;
+  toggleMarketListingSold: (listingId: string) => void;
+  deleteMarketListing: (listingId: string) => void;
   compactMediaStorage: () => Promise<void>;
   resetDemoData: () => void;
 }
@@ -294,6 +324,12 @@ function loadInitialState(): HallPassState {
       confessions: Array.isArray(parsed.confessions)
         ? parsed.confessions
         : INITIAL_HALLPASS_STATE.confessions,
+      paymentOrders: Array.isArray(parsed.paymentOrders)
+        ? parsed.paymentOrders
+        : INITIAL_HALLPASS_STATE.paymentOrders,
+      marketListings: Array.isArray(parsed.marketListings)
+        ? parsed.marketListings
+        : INITIAL_HALLPASS_STATE.marketListings,
       users: parsed.users.map((u) => ({
         ...u,
         closeFriends: Array.isArray(u.closeFriends) ? u.closeFriends : [],
@@ -371,6 +407,8 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [cloudReels, setCloudReels] = useState<Reel[]>([]);
   const [cloudNotes, setCloudNotes] = useState<CampusNote[]>([]);
   const [cloudConfessions, setCloudConfessions] = useState<Confession[]>([]);
+  const [cloudPaymentOrders, setCloudPaymentOrders] = useState<PaymentOrder[]>([]);
+  const [cloudMarketListings, setCloudMarketListings] = useState<MarketListing[]>([]);
   const [cloudChats, setCloudChats] = useState<ChatThread[]>([]);
   const [cloudMessagesByChat, setCloudMessagesByChat] = useState<Record<string, DirectMessage[]>>({});
   const [cloudCalls, setCloudCalls] = useState<CallRecord[]>([]);
@@ -429,6 +467,8 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setCloudReels([]);
         setCloudNotes([]);
         setCloudConfessions([]);
+        setCloudPaymentOrders([]);
+        setCloudMarketListings([]);
         setCloudChats([]);
         setCloudMessagesByChat({});
         setCloudCalls([]);
@@ -966,6 +1006,7 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           if (snap.exists()) {
             const raw = snap.data();
             setCloudSettings({
+              ...INITIAL_HALLPASS_STATE.settings,
               allowStoryReplies: Boolean(raw.allowStoryReplies),
               allowGroupDMs: Boolean(raw.allowGroupDMs),
               allowVoiceVideoCalls: Boolean(raw.allowVoiceVideoCalls),
@@ -974,10 +1015,82 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               maintenanceMode: Boolean(raw.maintenanceMode),
               signupsOpen: Boolean(raw.signupsOpen),
               trendingHashtags: Array.isArray(raw.trendingHashtags) ? raw.trendingHashtags : [],
+              mtnMomoNumber: String(raw.mtnMomoNumber || ''),
+              airtelMoneyNumber: String(raw.airtelMoneyNumber || ''),
+              momoRecipientName: String(raw.momoRecipientName || 'TERI KONNECT'),
+              vipBadgePriceUgx: Number(raw.vipBadgePriceUgx || 3000),
+              shoutoutPriceUgx: Number(raw.shoutoutPriceUgx || 5000),
+              marketBoostPriceUgx: Number(raw.marketBoostPriceUgx || 2000),
+              latestAppVersion: String(raw.latestAppVersion || '1.1.0'),
+              apkDownloadUrl: String(raw.apkDownloadUrl || ''),
+              updateNotes: String(raw.updateNotes || ''),
             });
           }
         },
         onSnapErr(OperationType.GET, 'settings/platform')
+      )
+    );
+
+    // Payment Orders (#1 Uganda Mobile Money)
+    const ordersQ = isCloudAdmin
+      ? query(collection(db, 'paymentOrders'), limit(60))
+      : query(collection(db, 'paymentOrders'), where('buyerId', '==', uid), limit(30));
+    unsubs.push(
+      onSnapshot(
+        ordersQ,
+        (snap) => {
+          setCloudPaymentOrders(
+            snap.docs.map((d) => {
+              const raw = d.data();
+              return {
+                id: d.id,
+                buyerId: String(raw.buyerId),
+                provider: (raw.provider as MobileMoneyProvider) || 'mtn_momo',
+                productType: (raw.productType as PaymentProductType) || 'blue_tick',
+                amountUgx: Number(raw.amountUgx || 0),
+                transactionId: String(raw.transactionId || ''),
+                senderPhone: String(raw.senderPhone || ''),
+                details: (raw.details as string) || undefined,
+                targetListingId: (raw.targetListingId as string) || undefined,
+                status: (raw.status as PaymentOrder['status']) || 'pending',
+                adminNote: (raw.adminNote as string) || undefined,
+                createdAt: toIsoString(raw.createdAt),
+                updatedAt: toIsoString(raw.updatedAt),
+              };
+            })
+          );
+        },
+        onSnapErr(OperationType.LIST, 'paymentOrders')
+      )
+    );
+
+    // Campus Marketplace (#3 School Plug)
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'marketListings'), limit(50)),
+        (snap) => {
+          setCloudMarketListings(
+            snap.docs.map((d) => {
+              const raw = d.data();
+              return {
+                id: d.id,
+                sellerId: String(raw.sellerId),
+                title: String(raw.title || ''),
+                description: String(raw.description || ''),
+                priceUgx: Number(raw.priceUgx || 0),
+                category: (raw.category as MarketCategory) || 'Snacks & Drinks',
+                condition: (raw.condition as MarketListing['condition']) || 'Like New',
+                imageUrl: (raw.imageUrl as string) || undefined,
+                contactNote: (raw.contactNote as string) || undefined,
+                isBoosted: Boolean(raw.isBoosted),
+                status: (raw.status as 'active' | 'sold') || 'active',
+                createdAt: toIsoString(raw.createdAt),
+                updatedAt: toIsoString(raw.updatedAt),
+              };
+            })
+          );
+        },
+        onSnapErr(OperationType.LIST, 'marketListings')
       )
     );
 
@@ -1062,6 +1175,8 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       reels: mergeById(cloudReels, state.reels),
       notes: mergeById(cloudNotes, state.notes),
       confessions: mergeById(cloudConfessions, state.confessions),
+      paymentOrders: mergeById(cloudPaymentOrders, state.paymentOrders),
+      marketListings: mergeById(cloudMarketListings, state.marketListings),
       chats: mergedChats,
       calls: mergeById(cloudCalls, state.calls),
       notifications: mergeById(cloudNotifications, state.notifications),
@@ -1078,6 +1193,8 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     cloudReels,
     cloudNotes,
     cloudConfessions,
+    cloudPaymentOrders,
+    cloudMarketListings,
     cloudChats,
     cloudMessagesByChat,
     cloudCalls,
@@ -3276,7 +3393,19 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const adminUpdateSettings = (updates: Partial<PlatformSettings>) => {
-    const nextSettings = { ...effectiveState.settings, ...updates };
+    const nextSettings: PlatformSettings = {
+      ...effectiveState.settings,
+      ...updates,
+      mtnMomoNumber: (updates.mtnMomoNumber ?? effectiveState.settings.mtnMomoNumber).slice(0, 40),
+      airtelMoneyNumber: (updates.airtelMoneyNumber ?? effectiveState.settings.airtelMoneyNumber).slice(0, 40),
+      momoRecipientName: (updates.momoRecipientName ?? effectiveState.settings.momoRecipientName).slice(0, 80),
+      vipBadgePriceUgx: Math.max(500, Math.round(updates.vipBadgePriceUgx ?? effectiveState.settings.vipBadgePriceUgx)),
+      shoutoutPriceUgx: Math.max(500, Math.round(updates.shoutoutPriceUgx ?? effectiveState.settings.shoutoutPriceUgx)),
+      marketBoostPriceUgx: Math.max(500, Math.round(updates.marketBoostPriceUgx ?? effectiveState.settings.marketBoostPriceUgx)),
+      latestAppVersion: (updates.latestAppVersion ?? effectiveState.settings.latestAppVersion).slice(0, 24),
+      apkDownloadUrl: (updates.apkDownloadUrl ?? effectiveState.settings.apkDownloadUrl).slice(0, 400),
+      updateNotes: (updates.updateNotes ?? effectiveState.settings.updateNotes).slice(0, 300),
+    };
     setState((prev) => ({
       ...prev,
       settings: nextSettings,
@@ -3292,6 +3421,274 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       );
     }
     showToast('Platform settings saved');
+  };
+
+  // --- #1 UGANDA MOBILE MONEY SHOP ---
+  const submitPaymentOrder: HallPassContextValue['submitPaymentOrder'] = ({
+    provider,
+    productType,
+    transactionId,
+    senderPhone,
+    details,
+    targetListingId,
+  }) => {
+    if (!currentUser) return { ok: false, error: 'Please sign in first.' };
+    const cleanTx = transactionId.trim().slice(0, 80);
+    const cleanPhone = senderPhone.trim().slice(0, 30);
+    if (cleanTx.length < 3 || cleanPhone.length < 6) {
+      return { ok: false, error: 'Enter a valid Transaction ID and phone number.' };
+    }
+    const s = effectiveState.settings;
+    const amountUgx =
+      productType === 'pinned_shoutout'
+        ? s.shoutoutPriceUgx
+        : productType === 'market_boost'
+          ? s.marketBoostPriceUgx
+          : s.vipBadgePriceUgx;
+    const orderId = `ord_${Date.now()}`;
+    const nowIso = new Date().toISOString();
+    const newOrder: PaymentOrder = {
+      id: orderId,
+      buyerId: currentUser.id,
+      provider,
+      productType,
+      amountUgx,
+      transactionId: cleanTx,
+      senderPhone: cleanPhone,
+      details: details?.trim().slice(0, 240) || undefined,
+      targetListingId: targetListingId?.trim().slice(0, 128) || undefined,
+      status: 'pending',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      paymentOrders: [newOrder, ...prev.paymentOrders],
+    }));
+
+    if (cloudConnected && firebaseUser) {
+      safeCloudOp(
+        setDoc(
+          doc(db, 'paymentOrders', orderId),
+          stripUndefined({
+            id: orderId,
+            buyerId: firebaseUser.uid,
+            provider,
+            productType,
+            amountUgx,
+            transactionId: cleanTx,
+            senderPhone: cleanPhone,
+            ...(newOrder.details ? { details: newOrder.details } : {}),
+            ...(newOrder.targetListingId ? { targetListingId: newOrder.targetListingId } : {}),
+            status: 'pending',
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          })
+        ),
+        OperationType.CREATE,
+        `paymentOrders/${orderId}`
+      );
+    }
+    showToast('Payment submitted! Admin will confirm and unlock your perk.');
+    return { ok: true };
+  };
+
+  const adminResolvePaymentOrder: HallPassContextValue['adminResolvePaymentOrder'] = (
+    orderId,
+    decision,
+    adminNote
+  ) => {
+    const order = effectiveState.paymentOrders.find((o) => o.id === orderId);
+    if (!order) return;
+    const cleanNote = adminNote?.trim().slice(0, 200) || undefined;
+    const buyer = effectiveState.users.find((u) => u.id === order.buyerId);
+
+    setState((prev) => ({
+      ...prev,
+      paymentOrders: prev.paymentOrders.map((o) =>
+        o.id === orderId
+          ? { ...o, status: decision, adminNote: cleanNote, updatedAt: new Date().toISOString() }
+          : o
+      ),
+      notifications: [
+        {
+          id: `n_${Date.now()}`,
+          recipientId: order.buyerId,
+          actorId: currentUser?.id || 'u_admin',
+          type: 'payment',
+          title:
+            decision === 'approved'
+              ? 'Mobile Money Payment Confirmed'
+              : 'Payment Needs Review',
+          body:
+            decision === 'approved'
+              ? `Your UGX ${order.amountUgx.toLocaleString()} payment (${order.transactionId}) was confirmed!`
+              : `Your order (${order.transactionId}) was not confirmed${cleanNote ? `: ${cleanNote}` : '.'}`,
+          isReadBy: [],
+          createdAt: new Date().toISOString(),
+        },
+        ...prev.notifications,
+      ],
+    }));
+
+    if (cloudConnected && cloudPaymentOrders.some((o) => o.id === orderId)) {
+      safeCloudOp(
+        updateDoc(
+          doc(db, 'paymentOrders', orderId),
+          stripUndefined({
+            status: decision,
+            ...(cleanNote ? { adminNote: cleanNote } : {}),
+            updatedAt: serverTimestamp(),
+          })
+        ),
+        OperationType.UPDATE,
+        `paymentOrders/${orderId}`
+      );
+    }
+
+    if (decision === 'approved') {
+      if (order.productType === 'blue_tick' && buyer && !buyer.isVerified) {
+        adminToggleVerify(buyer.id);
+      } else if (order.productType === 'vip_flair' && buyer) {
+        adminSetFlair(buyer.id, order.details || 'Campus VIP');
+      } else if (order.productType === 'pinned_shoutout' && order.details) {
+        adminPublishBroadcast(
+          `Campus Shoutout from @${buyer?.username || 'student'}`,
+          order.details,
+          'All Grades',
+          true
+        );
+      } else if (order.productType === 'market_boost' && order.targetListingId) {
+        const lid = order.targetListingId;
+        setState((prev) => ({
+          ...prev,
+          marketListings: prev.marketListings.map((m) =>
+            m.id === lid ? { ...m, isBoosted: true, updatedAt: new Date().toISOString() } : m
+          ),
+        }));
+        if (cloudConnected && cloudMarketListings.some((m) => m.id === lid)) {
+          safeCloudOp(
+            updateDoc(doc(db, 'marketListings', lid), {
+              isBoosted: true,
+              updatedAt: serverTimestamp(),
+            }),
+            OperationType.UPDATE,
+            `marketListings/${lid}`
+          );
+        }
+      }
+      showToast('Payment approved & perk unlocked!');
+    } else {
+      showToast('Payment marked as rejected');
+    }
+  };
+
+  // --- #3 SCHOOL PLUG MARKETPLACE ---
+  const createMarketListing: HallPassContextValue['createMarketListing'] = ({
+    title,
+    description,
+    priceUgx,
+    category,
+    condition,
+    imageUrl,
+    contactNote,
+  }) => {
+    if (!currentUser) return;
+    if (!currentUser.permissions.canPost) {
+      showToast('Posting listings is restricted for your account.');
+      return;
+    }
+    const cleanTitle = title.trim().slice(0, 90);
+    const cleanDesc = description.trim().slice(0, 400);
+    if (cleanTitle.length < 2 || cleanDesc.length < 2) return;
+    const cleanPrice = Math.max(0, Math.round(priceUgx));
+    const listingId = `mkt_${Date.now()}`;
+    const nowIso = new Date().toISOString();
+    const newListing: MarketListing = {
+      id: listingId,
+      sellerId: currentUser.id,
+      title: cleanTitle,
+      description: cleanDesc,
+      priceUgx: cleanPrice,
+      category,
+      condition,
+      imageUrl: imageUrl?.slice(0, 300000) || undefined,
+      contactNote: contactNote?.trim().slice(0, 100) || undefined,
+      isBoosted: false,
+      status: 'active',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      marketListings: [newListing, ...prev.marketListings],
+    }));
+
+    if (cloudConnected && firebaseUser) {
+      safeCloudOp(
+        setDoc(
+          doc(db, 'marketListings', listingId),
+          stripUndefined({
+            id: listingId,
+            sellerId: firebaseUser.uid,
+            title: cleanTitle,
+            description: cleanDesc,
+            priceUgx: cleanPrice,
+            category,
+            condition,
+            ...(newListing.imageUrl ? { imageUrl: newListing.imageUrl } : {}),
+            ...(newListing.contactNote ? { contactNote: newListing.contactNote } : {}),
+            isBoosted: false,
+            status: 'active',
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          })
+        ),
+        OperationType.CREATE,
+        `marketListings/${listingId}`
+      );
+    }
+    showToast('Item listed on School Plug!');
+  };
+
+  const toggleMarketListingSold = (listingId: string) => {
+    const listing = effectiveState.marketListings.find((m) => m.id === listingId);
+    if (!listing) return;
+    const nextStatus = listing.status === 'active' ? 'sold' : 'active';
+    setState((prev) => ({
+      ...prev,
+      marketListings: prev.marketListings.map((m) =>
+        m.id === listingId ? { ...m, status: nextStatus, updatedAt: new Date().toISOString() } : m
+      ),
+    }));
+    if (cloudConnected && cloudMarketListings.some((m) => m.id === listingId)) {
+      safeCloudOp(
+        updateDoc(doc(db, 'marketListings', listingId), {
+          status: nextStatus,
+          updatedAt: serverTimestamp(),
+        }),
+        OperationType.UPDATE,
+        `marketListings/${listingId}`
+      );
+    }
+    showToast(nextStatus === 'sold' ? 'Marked as Sold' : 'Listing reopened');
+  };
+
+  const deleteMarketListing = (listingId: string) => {
+    setState((prev) => ({
+      ...prev,
+      marketListings: prev.marketListings.filter((m) => m.id !== listingId),
+    }));
+    if (cloudConnected && cloudMarketListings.some((m) => m.id === listingId)) {
+      safeCloudOp(
+        deleteDoc(doc(db, 'marketListings', listingId)),
+        OperationType.DELETE,
+        `marketListings/${listingId}`
+      );
+    }
+    showToast('Listing removed');
   };
 
   const compactMediaStorage = async () => {
@@ -3393,6 +3790,11 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         adminPublishBroadcast,
         adminDeleteAnnouncement,
         adminUpdateSettings,
+        submitPaymentOrder,
+        adminResolvePaymentOrder,
+        createMarketListing,
+        toggleMarketListingSold,
+        deleteMarketListing,
         compactMediaStorage,
         resetDemoData,
       }}

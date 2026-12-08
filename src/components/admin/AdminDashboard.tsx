@@ -6,6 +6,7 @@ import {
   BarChart3,
   Camera,
   CheckCircle2,
+  Download,
   Eye,
   Flag,
   HardDrive,
@@ -19,16 +20,20 @@ import {
   Search,
   Shield,
   Sliders,
+  Smartphone,
   Sun,
   Trash2,
   UserCheck,
   Users,
+  Wallet,
   X,
+  XCircle,
 } from 'lucide-react';
 import { useHallPass } from '../../context/HallPassContext';
 import { AccountStatus, GradeLevel, User } from '../../types/hallpass';
 import { StorageBreakdown, formatBytes, inspectAppStorage } from '../../utils/mediaStorage';
 import { formatRelativeTime } from '../../utils/time';
+import { CURRENT_APP_VERSION } from '../../version';
 import { Avatar } from '../common/Avatar';
 import { MediaRenderer } from '../common/MediaRenderer';
 import { ProfilePhotoModal } from '../common/ProfilePhotoModal';
@@ -40,6 +45,7 @@ type AdminTab =
   | 'users'
   | 'moderation'
   | 'broadcasts'
+  | 'payments'
   | 'controls';
 
 const PRESET_FLAIRS = [
@@ -74,6 +80,7 @@ export const AdminDashboard: React.FC = () => {
     adminPublishBroadcast,
     adminDeleteAnnouncement,
     adminUpdateSettings,
+    adminResolvePaymentOrder,
     compactMediaStorage,
     resetDemoData,
   } = useHallPass();
@@ -123,6 +130,37 @@ export const AdminDashboard: React.FC = () => {
   // Controls tab state
   const [newHashtag, setNewHashtag] = useState('');
 
+  // Payments & Updates tab state
+  const [momoForm, setMomoForm] = useState({
+    mtnMomoNumber: state.settings.mtnMomoNumber,
+    airtelMoneyNumber: state.settings.airtelMoneyNumber,
+    momoRecipientName: state.settings.momoRecipientName,
+    vipBadgePriceUgx: String(state.settings.vipBadgePriceUgx),
+    shoutoutPriceUgx: String(state.settings.shoutoutPriceUgx),
+    marketBoostPriceUgx: String(state.settings.marketBoostPriceUgx),
+  });
+  const [updateForm, setUpdateForm] = useState({
+    latestAppVersion: state.settings.latestAppVersion,
+    apkDownloadUrl: state.settings.apkDownloadUrl,
+    updateNotes: state.settings.updateNotes,
+  });
+
+  useEffect(() => {
+    setMomoForm({
+      mtnMomoNumber: state.settings.mtnMomoNumber,
+      airtelMoneyNumber: state.settings.airtelMoneyNumber,
+      momoRecipientName: state.settings.momoRecipientName,
+      vipBadgePriceUgx: String(state.settings.vipBadgePriceUgx),
+      shoutoutPriceUgx: String(state.settings.shoutoutPriceUgx),
+      marketBoostPriceUgx: String(state.settings.marketBoostPriceUgx),
+    });
+    setUpdateForm({
+      latestAppVersion: state.settings.latestAppVersion,
+      apkDownloadUrl: state.settings.apkDownloadUrl,
+      updateNotes: state.settings.updateNotes,
+    });
+  }, [state.settings]);
+
   if (!currentUser || currentUser.role !== 'admin') return null;
 
   const nonAdminUsers = state.users.filter((u) => u.role !== 'admin');
@@ -131,6 +169,10 @@ export const AdminDashboard: React.FC = () => {
   const postsToday = state.posts.length + 18;
   const openReportsCount = state.reports.filter((r) => r.status === 'open').length;
   const pendingConfessionsCount = state.confessions.filter((c) => c.status === 'pending').length;
+  const pendingPaymentsCount = state.paymentOrders.filter((o) => o.status === 'pending').length;
+  const totalEarnedUgx = state.paymentOrders
+    .filter((o) => o.status === 'approved')
+    .reduce((sum, o) => sum + o.amountUgx, 0);
   const verifiedCount = nonAdminUsers.filter((u) => u.isVerified).length;
 
   const maxLikes = Math.max(...state.dailyMetrics.map((d) => d.likes), 1);
@@ -151,6 +193,12 @@ export const AdminDashboard: React.FC = () => {
       badge: openReportsCount + pendingConfessionsCount,
     },
     { id: 'broadcasts', label: 'School Broadcasts', Icon: Megaphone },
+    {
+      id: 'payments',
+      label: 'Payments & Updates',
+      Icon: Wallet,
+      badge: pendingPaymentsCount,
+    },
     { id: 'controls', label: 'Platform Controls', Icon: Sliders },
   ];
 
@@ -1417,6 +1465,344 @@ export const AdminDashboard: React.FC = () => {
                     </button>
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* 6. PAYMENTS & APP UPDATES */}
+          {activeTab === 'payments' && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="font-display text-2xl font-bold">
+                  Mobile Money & App Updates
+                </h1>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                  Confirm student MTN MoMo / Airtel Money payments and push APK updates to phones.
+                </p>
+              </div>
+
+              {/* Revenue Summary */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4">
+                  <div className="text-xs font-medium text-zinc-500">Total Earned</div>
+                  <div className="font-mono-num text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">
+                    UGX {totalEarnedUgx.toLocaleString()}
+                  </div>
+                </div>
+                <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4">
+                  <div className="text-xs font-medium text-zinc-500">Pending Confirmation</div>
+                  <div className="font-mono-num text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">
+                    {pendingPaymentsCount}
+                  </div>
+                </div>
+                <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4">
+                  <div className="text-xs font-medium text-zinc-500">Current App Build</div>
+                  <div className="font-mono-num text-2xl font-extrabold mt-1">
+                    v{CURRENT_APP_VERSION}
+                  </div>
+                </div>
+              </div>
+
+              {/* Pending Orders Queue */}
+              <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+                <div className="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+                  <h2 className="font-display font-bold text-base">
+                    MTN MoMo & Airtel Money Orders
+                  </h2>
+                  <span className="text-xs text-zinc-500 font-mono-num">
+                    {state.paymentOrders.length} total
+                  </span>
+                </div>
+                {state.paymentOrders.length === 0 ? (
+                  <div className="p-8 text-center text-sm text-zinc-500">
+                    No Mobile Money orders submitted yet. Students can pay via Boosts & MoMo Shop.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                    {[...state.paymentOrders]
+                      .sort((a, b) => {
+                        if (a.status === 'pending' && b.status !== 'pending') return -1;
+                        if (a.status !== 'pending' && b.status === 'pending') return 1;
+                        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+                      })
+                      .map((ord) => {
+                        const buyer = state.users.find((u) => u.id === ord.buyerId);
+                        return (
+                          <div
+                            key={ord.id}
+                            className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
+                                <span>{buyer ? `@${buyer.username}` : ord.buyerId}</span>
+                                <span className="text-zinc-400">·</span>
+                                <span className="capitalize">
+                                  {ord.productType.replace('_', ' ')}
+                                </span>
+                                <span className="font-mono-num text-rose-600 dark:text-rose-400">
+                                  UGX {ord.amountUgx.toLocaleString()}
+                                </span>
+                              </div>
+                              <div className="text-xs text-zinc-500 font-mono-num">
+                                {ord.provider === 'mtn_momo' ? 'MTN MoMo' : 'Airtel Money'} · TX:{' '}
+                                <span className="text-zinc-900 dark:text-zinc-100 font-semibold">
+                                  {ord.transactionId}
+                                </span>{' '}
+                                · Phone: {ord.senderPhone} · {formatRelativeTime(ord.createdAt)}
+                              </div>
+                              {ord.details && (
+                                <p className="text-xs text-zinc-600 dark:text-zinc-300">
+                                  Details: &ldquo;{ord.details}&rdquo;
+                                </p>
+                              )}
+                            </div>
+
+                            {ord.status === 'pending' ? (
+                              <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => adminResolvePaymentOrder(ord.id, 'approved')}
+                                  className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>Approve & Unlock</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    adminResolvePaymentOrder(
+                                      ord.id,
+                                      'rejected',
+                                      'Transaction ID not received yet'
+                                    )
+                                  }
+                                  className="h-9 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 text-rose-600 text-xs font-semibold inline-flex items-center gap-1 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                                >
+                                  <XCircle className="w-3.5 h-3.5" />
+                                  <span>Reject</span>
+                                </button>
+                              </div>
+                            ) : (
+                              <span
+                                className={`text-xs font-semibold capitalize shrink-0 ${
+                                  ord.status === 'approved'
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-rose-600 dark:text-rose-400'
+                                }`}
+                              >
+                                {ord.status}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Mobile Money Numbers & Prices */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    adminUpdateSettings({
+                      mtnMomoNumber: momoForm.mtnMomoNumber.trim(),
+                      airtelMoneyNumber: momoForm.airtelMoneyNumber.trim(),
+                      momoRecipientName: momoForm.momoRecipientName.trim() || 'TERI KONNECT',
+                      vipBadgePriceUgx: parseInt(momoForm.vipBadgePriceUgx, 10) || 2000,
+                      shoutoutPriceUgx: parseInt(momoForm.shoutoutPriceUgx, 10) || 3000,
+                      marketBoostPriceUgx: parseInt(momoForm.marketBoostPriceUgx, 10) || 2000,
+                    });
+                  }}
+                  className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4"
+                >
+                  <div className="flex items-center gap-2">
+                    <Smartphone className="w-4 h-4 text-amber-500" />
+                    <h2 className="font-display font-bold text-base">
+                      Uganda Mobile Money Setup
+                    </h2>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-zinc-500 mb-1">
+                        MTN MoMo Number
+                      </label>
+                      <input
+                        type="text"
+                        value={momoForm.mtnMomoNumber}
+                        onChange={(e) =>
+                          setMomoForm((f) => ({ ...f, mtnMomoNumber: e.target.value }))
+                        }
+                        placeholder="e.g. 0772 123 456"
+                        className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm font-mono-num"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-zinc-500 mb-1">
+                        Airtel Money Number
+                      </label>
+                      <input
+                        type="text"
+                        value={momoForm.airtelMoneyNumber}
+                        onChange={(e) =>
+                          setMomoForm((f) => ({ ...f, airtelMoneyNumber: e.target.value }))
+                        }
+                        placeholder="e.g. 0752 123 456"
+                        className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm font-mono-num"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-500 mb-1">
+                      Registered Account Name (Shown to Students)
+                    </label>
+                    <input
+                      type="text"
+                      value={momoForm.momoRecipientName}
+                      onChange={(e) =>
+                        setMomoForm((f) => ({ ...f, momoRecipientName: e.target.value }))
+                      }
+                      placeholder="TERI KONNECT"
+                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-xs font-semibold text-zinc-500 mb-1">
+                        VIP / Tick (UGX)
+                      </label>
+                      <input
+                        type="number"
+                        min={500}
+                        step={500}
+                        value={momoForm.vipBadgePriceUgx}
+                        onChange={(e) =>
+                          setMomoForm((f) => ({ ...f, vipBadgePriceUgx: e.target.value }))
+                        }
+                        className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm font-mono-num"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-zinc-500 mb-1">
+                        Shoutout (UGX)
+                      </label>
+                      <input
+                        type="number"
+                        min={500}
+                        step={500}
+                        value={momoForm.shoutoutPriceUgx}
+                        onChange={(e) =>
+                          setMomoForm((f) => ({ ...f, shoutoutPriceUgx: e.target.value }))
+                        }
+                        className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm font-mono-num"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-zinc-500 mb-1">
+                        Boost (UGX)
+                      </label>
+                      <input
+                        type="number"
+                        min={500}
+                        step={500}
+                        value={momoForm.marketBoostPriceUgx}
+                        onChange={(e) =>
+                          setMomoForm((f) => ({ ...f, marketBoostPriceUgx: e.target.value }))
+                        }
+                        className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm font-mono-num"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full h-10 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-semibold cursor-pointer"
+                  >
+                    Save MoMo Numbers & Prices
+                  </button>
+                </form>
+
+                {/* Publish APK App Update */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    adminUpdateSettings({
+                      latestAppVersion: updateForm.latestAppVersion.trim() || CURRENT_APP_VERSION,
+                      apkDownloadUrl: updateForm.apkDownloadUrl.trim(),
+                      updateNotes: updateForm.updateNotes.trim(),
+                    });
+                  }}
+                  className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4"
+                >
+                  <div className="flex items-center gap-2">
+                    <Download className="w-4 h-4 text-rose-500" />
+                    <h2 className="font-display font-bold text-base">
+                      Push In-App APK Update Notice
+                    </h2>
+                  </div>
+
+                  <p className="text-xs text-zinc-500 leading-relaxed">
+                    When you raise the Latest Version above{' '}
+                    <span className="font-mono-num font-semibold">v{CURRENT_APP_VERSION}</span>,
+                    students on older APKs immediately see an Update button linking to your new APK.
+                  </p>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-500 mb-1">
+                      Latest App Version
+                    </label>
+                    <input
+                      type="text"
+                      value={updateForm.latestAppVersion}
+                      onChange={(e) =>
+                        setUpdateForm((f) => ({ ...f, latestAppVersion: e.target.value }))
+                      }
+                      placeholder="e.g. 1.2.0"
+                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm font-mono-num"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-500 mb-1">
+                      APK Download Link (GitHub Release / Google Drive)
+                    </label>
+                    <input
+                      type="url"
+                      value={updateForm.apkDownloadUrl}
+                      onChange={(e) =>
+                        setUpdateForm((f) => ({ ...f, apkDownloadUrl: e.target.value }))
+                      }
+                      placeholder="https://github.com/.../releases/latest/download/Konnect.apk"
+                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-500 mb-1">
+                      What&apos;s New Notes
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={300}
+                      value={updateForm.updateNotes}
+                      onChange={(e) =>
+                        setUpdateForm((f) => ({ ...f, updateNotes: e.target.value }))
+                      }
+                      placeholder="New School Plug marketplace & Mobile Money boosts!"
+                      className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm resize-none"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full h-10 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Publish Update Notice
+                  </button>
+                </form>
               </div>
             </div>
           )}
