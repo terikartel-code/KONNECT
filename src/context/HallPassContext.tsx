@@ -3396,13 +3396,14 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const nextSettings: PlatformSettings = {
       ...effectiveState.settings,
       ...updates,
+      trendingHashtags: (updates.trendingHashtags ?? effectiveState.settings.trendingHashtags).slice(0, 25),
       mtnMomoNumber: (updates.mtnMomoNumber ?? effectiveState.settings.mtnMomoNumber).slice(0, 40),
       airtelMoneyNumber: (updates.airtelMoneyNumber ?? effectiveState.settings.airtelMoneyNumber).slice(0, 40),
       momoRecipientName: (updates.momoRecipientName ?? effectiveState.settings.momoRecipientName).slice(0, 80),
-      vipBadgePriceUgx: Math.max(500, Math.round(updates.vipBadgePriceUgx ?? effectiveState.settings.vipBadgePriceUgx)),
-      shoutoutPriceUgx: Math.max(500, Math.round(updates.shoutoutPriceUgx ?? effectiveState.settings.shoutoutPriceUgx)),
-      marketBoostPriceUgx: Math.max(500, Math.round(updates.marketBoostPriceUgx ?? effectiveState.settings.marketBoostPriceUgx)),
-      latestAppVersion: (updates.latestAppVersion ?? effectiveState.settings.latestAppVersion).slice(0, 24),
+      vipBadgePriceUgx: Math.min(5000000, Math.max(500, Math.round(updates.vipBadgePriceUgx ?? effectiveState.settings.vipBadgePriceUgx))),
+      shoutoutPriceUgx: Math.min(5000000, Math.max(500, Math.round(updates.shoutoutPriceUgx ?? effectiveState.settings.shoutoutPriceUgx))),
+      marketBoostPriceUgx: Math.min(5000000, Math.max(500, Math.round(updates.marketBoostPriceUgx ?? effectiveState.settings.marketBoostPriceUgx))),
+      latestAppVersion: (updates.latestAppVersion ?? effectiveState.settings.latestAppVersion).trim().slice(0, 24) || '1.1.0',
       apkDownloadUrl: (updates.apkDownloadUrl ?? effectiveState.settings.apkDownloadUrl).slice(0, 400),
       updateNotes: (updates.updateNotes ?? effectiveState.settings.updateNotes).slice(0, 300),
     };

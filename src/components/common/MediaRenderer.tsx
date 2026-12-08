@@ -88,7 +88,12 @@ export const MediaRenderer: React.FC<MediaRendererProps> = ({
   isReelAnimated = false,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
-  const filterCls = FILTER_CSS[media.filter || 'normal'];
+
+  if (!media) {
+    return null;
+  }
+
+  const filterCls = FILTER_CSS[media.filter || 'normal'] || '';
 
   if (media.type === 'image' && media.url && !imgFailed) {
     return (
@@ -105,7 +110,7 @@ export const MediaRenderer: React.FC<MediaRendererProps> = ({
   }
 
   const themeKey = media.posterTheme || 'spirit_week';
-  const palette = POSTER_PALETTES[themeKey];
+  const palette = POSTER_PALETTES[themeKey] || POSTER_PALETTES.spirit_week;
   const ThemeIcon = palette.Icon;
 
   return (
