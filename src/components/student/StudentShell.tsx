@@ -21,6 +21,7 @@ import { PaymentProductType } from '../../types/hallpass';
 import { CURRENT_APP_VERSION, compareSemver } from '../../version';
 import { Avatar } from '../common/Avatar';
 import { PermissionsStorageModal } from '../common/PermissionsStorageModal';
+import { PWAInstallButton } from '../common/PWAInstallButton';
 import { UpdateNoticeModal } from '../common/UpdateNoticeModal';
 import { CreateModal } from './CreateModal';
 import { ExploreView } from './ExploreView';
@@ -266,6 +267,7 @@ export const StudentShell: React.FC = () => {
 
         {/* Bottom Controls + Created by TERI */}
         <div className="space-y-1.5 pt-4 border-t border-zinc-200 dark:border-zinc-800">
+          <PWAInstallButton variant="sidebar" />
           <button
             type="button"
             onClick={() => setPermissionsOpen(true)}
@@ -318,6 +320,7 @@ export const StudentShell: React.FC = () => {
         </button>
 
         <div className="flex items-center gap-0.5">
+          <PWAInstallButton variant="header" />
           {currentUser.role === 'admin' && state.adminStudentPreview && (
             <button
               type="button"

@@ -5,6 +5,7 @@ import { CAMPUS_IMAGES } from '../../data/seedData';
 import { GradeLevel } from '../../types/hallpass';
 import { processAvatarFile } from '../../utils/mediaStorage';
 import { ProfilePhotoModal } from '../common/ProfilePhotoModal';
+import { PWAInstallButton } from '../common/PWAInstallButton';
 
 const AVATAR_COLOR_OPTIONS = [
   'from-rose-500 to-orange-400',
@@ -159,24 +160,27 @@ export const LoginScreen: React.FC = () => {
           <span className="font-brand font-extrabold text-lg">KONNECT</span>
         </div>
 
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="min-h-[40px] min-w-[40px] px-3 py-2 rounded-xl border border-sky-200/80 dark:border-sky-800/70 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-slate-800 flex items-center gap-2 text-xs font-medium transition-colors"
-          aria-label="Toggle Light or Dark Mode"
-        >
-          {state.theme === 'dark' ? (
-            <>
-              <Sun className="w-4 h-4" />
-              <span>Light</span>
-            </>
-          ) : (
-            <>
-              <Moon className="w-4 h-4" />
-              <span>Dark</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <PWAInstallButton variant="login" />
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="min-h-[40px] min-w-[40px] px-3 py-2 rounded-xl border border-sky-200/80 dark:border-sky-800/70 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-slate-800 flex items-center gap-2 text-xs font-medium transition-colors"
+            aria-label="Toggle Light or Dark Mode"
+          >
+            {state.theme === 'dark' ? (
+              <>
+                <Sun className="w-4 h-4" />
+                <span>Light</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-4 h-4" />
+                <span>Dark</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Main Split Container */}
