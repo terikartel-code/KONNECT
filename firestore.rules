@@ -74,7 +74,7 @@ service cloud.firestore {
         data.username is string && data.username.size() >= 2 && data.username.size() <= 40 &&
         data.username.matches('^[a-zA-Z0-9_.]+$') &&
         data.role in ['student', 'club', 'admin'] &&
-        data.grade in ['Freshman', 'Sophomore', 'Junior', 'Senior', 'Official Club', 'Administration'] &&
+        data.grade in ['S.1', 'S.2', 'S.3', 'S.4', 'S.5', 'S.6', 'Freshman', 'Sophomore', 'Junior', 'Senior', 'Official Club', 'Administration'] &&
         data.classYearLabel is string && data.classYearLabel.size() <= 40 &&
         isStringListBounded(data.clubTags, 10) &&
         (!('flairBadge' in data) || (data.flairBadge is string && data.flairBadge.size() <= 40)) &&
@@ -325,7 +325,7 @@ service cloud.firestore {
         data.active is bool &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
         data.body is string && data.body.size() >= 1 && data.body.size() <= 1000 &&
-        data.targetGrade in ['All Grades', 'Freshman', 'Sophomore', 'Junior', 'Senior'] &&
+        data.targetGrade in ['All Classes', 'All Grades', 'S.1', 'S.2', 'S.3', 'S.4', 'S.5', 'S.6', 'Freshman', 'Sophomore', 'Junior', 'Senior'] &&
         data.pinned is bool &&
         data.createdAt is timestamp;
     }

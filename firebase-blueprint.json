@@ -57,7 +57,7 @@
         },
         "grade": {
           "type": "string",
-          "enum": ["Freshman", "Sophomore", "Junior", "Senior", "Official Club", "Administration"]
+          "enum": ["S.1", "S.2", "S.3", "S.4", "S.5", "S.6", "Freshman", "Sophomore", "Junior", "Senior", "Official Club", "Administration"]
         },
         "classYearLabel": {
           "type": "string",
@@ -809,7 +809,7 @@
         },
         "targetGrade": {
           "type": "string",
-          "enum": ["All Grades", "Freshman", "Sophomore", "Junior", "Senior"]
+          "enum": ["All Classes", "All Grades", "S.1", "S.2", "S.3", "S.4", "S.5", "S.6", "Freshman", "Sophomore", "Junior", "Senior"]
         },
         "pinned": {
           "type": "boolean"

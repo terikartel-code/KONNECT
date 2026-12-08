@@ -3,10 +3,12 @@ export type UserRole = 'student' | 'club' | 'admin';
 export type AccountStatus = 'active' | 'suspended' | 'banned';
 
 export type GradeLevel =
-  | 'Freshman'
-  | 'Sophomore'
-  | 'Junior'
-  | 'Senior'
+  | 'S.1'
+  | 'S.2'
+  | 'S.3'
+  | 'S.4'
+  | 'S.5'
+  | 'S.6'
   | 'Official Club'
   | 'Administration';
 
@@ -300,7 +302,7 @@ export interface SchoolAnnouncement {
   authorId: string;
   title: string;
   body: string;
-  targetGrade: 'All Grades' | 'Freshman' | 'Sophomore' | 'Junior' | 'Senior';
+  targetGrade: 'All Classes' | 'All Grades' | 'S.1' | 'S.2' | 'S.3' | 'S.4' | 'S.5' | 'S.6';
   pinned: boolean;
   createdAt: string;
 }

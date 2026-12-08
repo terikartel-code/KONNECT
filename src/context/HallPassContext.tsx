@@ -63,16 +63,44 @@ import { clearMediaVault, saveMediaToVault } from '../utils/mediaStorage';
 const STORAGE_KEY = 'hallpass_v1_state';
 const OWNER_ADMIN_EMAIL = 'terikartel@gmail.com';
 
+function normalizeGrade(raw: unknown): GradeLevel {
+  switch (raw) {
+    case 'S.1':
+    case 'S.2':
+    case 'S.3':
+    case 'S.4':
+    case 'S.5':
+    case 'S.6':
+    case 'Official Club':
+    case 'Administration':
+      return raw;
+    case 'Freshman':
+      return 'S.1';
+    case 'Sophomore':
+      return 'S.3';
+    case 'Junior':
+      return 'S.5';
+    case 'Senior':
+      return 'S.6';
+    default:
+      return 'S.4';
+  }
+}
+
 function gradeToClassYear(grade: GradeLevel): string {
   switch (grade) {
-    case 'Senior':
-      return "Class of '26";
-    case 'Junior':
-      return "Class of '27";
-    case 'Sophomore':
-      return "Class of '28";
-    case 'Freshman':
-      return "Class of '29";
+    case 'S.1':
+      return 'Senior 1';
+    case 'S.2':
+      return 'Senior 2';
+    case 'S.3':
+      return 'Senior 3';
+    case 'S.4':
+      return 'Senior 4';
+    case 'S.5':
+      return 'Senior 5';
+    case 'S.6':
+      return 'Senior 6';
     case 'Official Club':
       return 'Official Club';
     default:
@@ -84,7 +112,7 @@ export interface SignupPayload {
   fullName: string;
   username: string;
   email: string;
-  studentId: string;
+  studentId?: string;
   grade: GradeLevel;
   password: string;
   bio: string;
@@ -265,7 +293,7 @@ interface HallPassContextValue {
   adminPublishBroadcast: (
     title: string,
     body: string,
-    targetGrade: 'All Grades' | 'Freshman' | 'Sophomore' | 'Junior' | 'Senior',
+    targetGrade: 'All Classes' | 'All Grades' | 'S.1' | 'S.2' | 'S.3' | 'S.4' | 'S.5' | 'S.6',
     pinToFeed: boolean
   ) => void;
   adminDeleteAnnouncement: (announcementId: string) => void;
@@ -330,14 +358,19 @@ function loadInitialState(): HallPassState {
       marketListings: Array.isArray(parsed.marketListings)
         ? parsed.marketListings
         : INITIAL_HALLPASS_STATE.marketListings,
-      users: parsed.users.map((u) => ({
-        ...u,
-        closeFriends: Array.isArray(u.closeFriends) ? u.closeFriends : [],
-        permissions: {
-          ...DEFAULT_USER_PERMISSIONS,
-          ...(u.permissions || {}),
-        },
-      })),
+      users: parsed.users.map((u) => {
+        const normalizedGrade = normalizeGrade(u.grade);
+        return {
+          ...u,
+          grade: normalizedGrade,
+          classYearLabel: gradeToClassYear(normalizedGrade),
+          closeFriends: Array.isArray(u.closeFriends) ? u.closeFriends : [],
+          permissions: {
+            ...DEFAULT_USER_PERMISSIONS,
+            ...(u.permissions || {}),
+          },
+        };
+      }),
       chats: (parsed.chats || INITIAL_HALLPASS_STATE.chats).map((c) => ({
         ...c,
         theme: c.theme || 'default',
@@ -494,8 +527,8 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             studentId: '',
             password: '',
             role: raw.role || 'student',
-            grade: raw.grade || 'Junior',
-            classYearLabel: raw.classYearLabel || gradeToClassYear(raw.grade || 'Junior'),
+            grade: normalizeGrade(raw.grade),
+            classYearLabel: gradeToClassYear(normalizeGrade(raw.grade)),
             clubTags: Array.isArray(raw.clubTags) ? raw.clubTags : [],
             flairBadge: raw.flairBadge,
             isVerified: Boolean(raw.isVerified),
@@ -593,8 +626,8 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               studentId: '',
               password: '',
               role: raw.role || 'student',
-              grade: raw.grade || 'Junior',
-              classYearLabel: raw.classYearLabel || gradeToClassYear(raw.grade || 'Junior'),
+              grade: normalizeGrade(raw.grade),
+              classYearLabel: gradeToClassYear(normalizeGrade(raw.grade)),
               clubTags: Array.isArray(raw.clubTags) ? raw.clubTags : [],
               flairBadge: raw.flairBadge,
               isVerified: Boolean(raw.isVerified),
@@ -1268,14 +1301,14 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     const isOwnerAdmin = Boolean(fbUser.emailVerified && fbUser.email === OWNER_ADMIN_EMAIL);
-    const grade: GradeLevel = isOwnerAdmin ? 'Administration' : payload.grade;
+    const grade: GradeLevel = isOwnerAdmin ? 'Administration' : normalizeGrade(payload.grade);
     const newUser: User = {
       id: fbUser.uid,
       uid: fbUser.uid,
       fullName: payload.fullName.trim().slice(0, 80),
       username: cleanUsername.slice(0, 40),
       email: fbUser.email || '',
-      studentId: payload.studentId?.trim() || `CHS-${Math.floor(1000 + Math.random() * 8999)}`,
+      studentId: (payload.studentId || '').trim().slice(0, 40),
       password: '',
       role: isOwnerAdmin ? 'admin' : 'student',
       grade,
@@ -1289,7 +1322,7 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         payload.bio?.trim().slice(0, 240) ||
         (isOwnerAdmin
           ? 'KONNECT Platform Administrator · Created by TERI'
-          : `${grade} at Central High`),
+          : `${grade} student on KONNECT`),
       avatarUrl: payload.avatarUrl || undefined,
       avatarColor: payload.avatarColor,
       isOnline: true,
@@ -1383,8 +1416,8 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
     const cleanUsername = payload.username.trim().toLowerCase().replace(/^@/, '');
     const cleanEmail = payload.email.trim().toLowerCase();
-    if (!cleanUsername || !payload.fullName.trim() || !cleanEmail || !payload.password) {
-      return { ok: false, error: 'Please complete all required fields.' };
+    if (!cleanUsername || !payload.fullName.trim() || !cleanEmail || !payload.password || !payload.grade) {
+      return { ok: false, error: 'Please enter your name, username, class, email, and password.' };
     }
     if (effectiveState.users.some((u) => u.username.toLowerCase() === cleanUsername)) {
       return { ok: false, error: 'That @username is already taken.' };
@@ -1396,21 +1429,22 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (payload.avatarUrl?.startsWith('data:')) {
       void saveMediaToVault(`avatar_${newId}`, 'image', payload.avatarUrl);
     }
+    const normalizedGrade = normalizeGrade(payload.grade);
     const newUser: User = {
       id: newId,
       fullName: payload.fullName.trim(),
       username: cleanUsername,
       email: cleanEmail,
-      studentId: payload.studentId.trim() || `CHS-${Math.floor(1000 + Math.random() * 8999)}`,
+      studentId: (payload.studentId || '').trim().slice(0, 40),
       password: payload.password,
       role: 'student',
-      grade: payload.grade,
-      classYearLabel: gradeToClassYear(payload.grade),
+      grade: normalizedGrade,
+      classYearLabel: gradeToClassYear(normalizedGrade),
       clubTags: [],
       isVerified: false,
       status: 'active',
       warningCount: 0,
-      bio: payload.bio.trim() || `${payload.grade} at Central High`,
+      bio: payload.bio.trim() || `${normalizedGrade} student on KONNECT`,
       avatarUrl: payload.avatarUrl,
       avatarColor: payload.avatarColor,
       isOnline: true,
@@ -3317,24 +3351,24 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const adminPublishBroadcast = (
     title: string,
     body: string,
-    targetGrade: 'All Grades' | 'Freshman' | 'Sophomore' | 'Junior' | 'Senior',
+    targetGrade: 'All Classes' | 'All Grades' | 'S.1' | 'S.2' | 'S.3' | 'S.4' | 'S.5' | 'S.6',
     pinToFeed: boolean
   ) => {
     if (!title.trim() || !body.trim()) return;
     const now = new Date().toISOString();
     const annId = `ann_${Date.now()}`;
+    const isAll = targetGrade === 'All Classes' || targetGrade === 'All Grades';
     setState((prev) => {
-      const targetUserIds =
-        targetGrade === 'All Grades'
-          ? ['ALL']
-          : prev.users.filter((u) => u.grade === targetGrade).map((u) => u.id);
+      const targetUserIds = isAll
+        ? ['ALL']
+        : prev.users.filter((u) => u.grade === targetGrade).map((u) => u.id);
 
       const newNotifications = targetUserIds.map((recipientId, idx) => ({
         id: `n_${Date.now()}_${idx}`,
         recipientId,
         actorId: currentUser?.id || 'u_admin',
         type: 'broadcast' as const,
-        title: `${title.trim()}${targetGrade !== 'All Grades' ? ` · ${targetGrade}s` : ''}`,
+        title: `${title.trim()}${!isAll ? ` · ${targetGrade}` : ''}`,
         body: body.trim(),
         isReadBy: [],
         createdAt: now,
@@ -3557,7 +3591,7 @@ export const HallPassProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         adminPublishBroadcast(
           `Campus Shoutout from @${buyer?.username || 'student'}`,
           order.details,
-          'All Grades',
+          'All Classes',
           true
         );
       } else if (order.productType === 'market_boost' && order.targetListingId) {

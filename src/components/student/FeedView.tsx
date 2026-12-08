@@ -50,7 +50,9 @@ export const FeedView: React.FC<FeedViewProps> = ({
   const pinnedAnnouncements = state.announcements.filter(
     (a) =>
       a.pinned &&
-      (a.targetGrade === 'All Grades' || a.targetGrade === currentUser.grade)
+      (a.targetGrade === 'All Classes' ||
+        a.targetGrade === 'All Grades' ||
+        a.targetGrade === currentUser.grade)
   );
 
   const visiblePosts = state.posts.filter((p) => {

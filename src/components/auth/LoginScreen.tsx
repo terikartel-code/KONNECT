@@ -46,8 +46,7 @@ export const LoginScreen: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
-  const [studentId, setStudentId] = useState('');
-  const [grade, setGrade] = useState<GradeLevel>('Junior');
+  const [grade, setGrade] = useState<GradeLevel>('S.4');
   const [signupPassword, setSignupPassword] = useState('');
   const [bio, setBio] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(CAMPUS_IMAGES.studentPortrait);
@@ -58,8 +57,7 @@ export const LoginScreen: React.FC = () => {
   // Google Onboarding fields
   const [gFullName, setGFullName] = useState('');
   const [gUsername, setGUsername] = useState('');
-  const [gGrade, setGGrade] = useState<GradeLevel>('Junior');
-  const [gStudentId, setGStudentId] = useState('');
+  const [gGrade, setGGrade] = useState<GradeLevel>('S.4');
   const [gBio, setGBio] = useState('');
   const [gAvatarColor, setGAvatarColor] = useState(AVATAR_COLOR_OPTIONS[1]);
 
@@ -91,7 +89,6 @@ export const LoginScreen: React.FC = () => {
       fullName: gFullName,
       username: gUsername,
       grade: gGrade,
-      studentId: gStudentId,
       bio: gBio,
       avatarUrl: pendingGoogleUser?.photoURL,
       avatarColor: gAvatarColor,
@@ -118,7 +115,6 @@ export const LoginScreen: React.FC = () => {
       fullName,
       username,
       email,
-      studentId,
       grade,
       password: signupPassword,
       bio,
@@ -311,44 +307,34 @@ export const LoginScreen: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-                      Grade / Role
+                      Class
                     </label>
                     <select
+                      required
                       value={gGrade}
                       onChange={(e) => setGGrade(e.target.value as GradeLevel)}
-                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm"
+                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/40"
                     >
-                      <option value="Freshman">Freshman (Class of '29)</option>
-                      <option value="Sophomore">Sophomore (Class of '28)</option>
-                      <option value="Junior">Junior (Class of '27)</option>
-                      <option value="Senior">Senior (Class of '26)</option>
+                      <option value="S.1">S.1 (Senior 1)</option>
+                      <option value="S.2">S.2 (Senior 2)</option>
+                      <option value="S.3">S.3 (Senior 3)</option>
+                      <option value="S.4">S.4 (Senior 4)</option>
+                      <option value="S.5">S.5 (Senior 5)</option>
+                      <option value="S.6">S.6 (Senior 6)</option>
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-                      Student ID (optional)
+                      Short Bio
                     </label>
                     <input
                       type="text"
-                      value={gStudentId}
-                      onChange={(e) => setGStudentId(e.target.value)}
-                      placeholder="CHS-2701"
-                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm"
+                      value={gBio}
+                      onChange={(e) => setGBio(e.target.value)}
+                      placeholder="Clubs, sports, or vibe"
+                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/40"
                     />
                   </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-                    Short Bio
-                  </label>
-                  <input
-                    type="text"
-                    value={gBio}
-                    onChange={(e) => setGBio(e.target.value)}
-                    placeholder="Clubs, sports, or favorite spot"
-                    className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm"
-                  />
                 </div>
 
                 {!pendingGoogleUser.photoURL && (
@@ -458,14 +444,14 @@ export const LoginScreen: React.FC = () => {
                   <form onSubmit={handleSignIn} className="space-y-3.5">
                     <div>
                       <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
-                        Username, School Email, or Student ID
+                        Username or Email
                       </label>
                       <input
                         type="text"
                         required
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
-                        placeholder="Enter username, email, or student ID"
+                        placeholder="Enter your username or email"
                         className="w-full h-11 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/40"
                       />
                     </div>
@@ -623,60 +609,49 @@ export const LoginScreen: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-                      School Email
+                      Class
+                    </label>
+                    <select
+                      required
+                      value={grade}
+                      onChange={(e) => setGrade(e.target.value as GradeLevel)}
+                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/40"
+                    >
+                      <option value="S.1">S.1 (Senior 1)</option>
+                      <option value="S.2">S.2 (Senior 2)</option>
+                      <option value="S.3">S.3 (Senior 3)</option>
+                      <option value="S.4">S.4 (Senior 4)</option>
+                      <option value="S.5">S.5 (Senior 5)</option>
+                      <option value="S.6">S.6 (Senior 6)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
+                      Email
                     </label>
                     <input
                       type="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="alex@centralhigh.edu"
-                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/40"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-                      Student ID (optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={studentId}
-                      onChange={(e) => setStudentId(e.target.value)}
-                      placeholder="CHS-2745"
+                      placeholder="you@gmail.com"
                       className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/40"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-                      Grade / Class Year
-                    </label>
-                    <select
-                      value={grade}
-                      onChange={(e) => setGrade(e.target.value as GradeLevel)}
-                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/40"
-                    >
-                      <option value="Freshman">Freshman (Class of '29)</option>
-                      <option value="Sophomore">Sophomore (Class of '28)</option>
-                      <option value="Junior">Junior (Class of '27)</option>
-                      <option value="Senior">Senior (Class of '26)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-                      Password
-                    </label>
-                    <input
-                      type="password"
-                      required
-                      value={signupPassword}
-                      onChange={(e) => setSignupPassword(e.target.value)}
-                      placeholder="Create a password"
-                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/40"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={signupPassword}
+                    onChange={(e) => setSignupPassword(e.target.value)}
+                    placeholder="Create a password"
+                    className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/40"
+                  />
                 </div>
 
                 <div>

@@ -69,7 +69,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const user = state.users.find((u) => u.id === profileUserId) || currentUser;
   const [editName, setEditName] = useState(user?.fullName || '');
   const [editBio, setEditBio] = useState(user?.bio || '');
-  const [editGrade, setEditGrade] = useState<GradeLevel>(user?.grade || 'Junior');
+  const [editGrade, setEditGrade] = useState<GradeLevel>(user?.grade || 'S.4');
   const [editClubs, setEditClubs] = useState((user?.clubTags || []).join(', '));
   const [editAvatarUrl, setEditAvatarUrl] = useState<string | undefined>(user?.avatarUrl);
   const [editAvatarColor, setEditAvatarColor] = useState<string>(
@@ -653,16 +653,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-500 mb-1">Grade Level</label>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Class</label>
               <select
                 value={editGrade}
                 onChange={(e) => setEditGrade(e.target.value as GradeLevel)}
                 className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm"
               >
-                <option value="Freshman">Freshman</option>
-                <option value="Sophomore">Sophomore</option>
-                <option value="Junior">Junior</option>
-                <option value="Senior">Senior</option>
+                <option value="S.1">S.1 (Senior 1)</option>
+                <option value="S.2">S.2 (Senior 2)</option>
+                <option value="S.3">S.3 (Senior 3)</option>
+                <option value="S.4">S.4 (Senior 4)</option>
+                <option value="S.5">S.5 (Senior 5)</option>
+                <option value="S.6">S.6 (Senior 6)</option>
                 {user.role === 'club' && <option value="Official Club">Official Club</option>}
               </select>
             </div>

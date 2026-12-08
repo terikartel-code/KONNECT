@@ -112,7 +112,7 @@ export const AdminDashboard: React.FC = () => {
     bio: string;
     avatarUrl?: string;
     avatarColor: string;
-  }>({ fullName: '', username: '', grade: 'Junior', bio: '', avatarColor: 'from-rose-500 to-orange-400' });
+  }>({ fullName: '', username: '', grade: 'S.4', bio: '', avatarColor: 'from-rose-500 to-orange-400' });
   const [resetPwdUser, setResetPwdUser] = useState<User | null>(null);
   const [newPassword, setNewPassword] = useState('konnect123');
 
@@ -123,8 +123,8 @@ export const AdminDashboard: React.FC = () => {
   const [broadcastTitle, setBroadcastTitle] = useState('');
   const [broadcastBody, setBroadcastBody] = useState('');
   const [broadcastGrade, setBroadcastGrade] = useState<
-    'All Grades' | 'Freshman' | 'Sophomore' | 'Junior' | 'Senior'
-  >('All Grades');
+    'All Classes' | 'All Grades' | 'S.1' | 'S.2' | 'S.3' | 'S.4' | 'S.5' | 'S.6'
+  >('All Classes');
   const [broadcastPin, setBroadcastPin] = useState(true);
 
   // Controls tab state
@@ -742,7 +742,9 @@ export const AdminDashboard: React.FC = () => {
                         </td>
                         <td className="py-3 px-4 text-xs">
                           <div className="font-medium">{u.classYearLabel}</div>
-                          <div className="text-zinc-500 font-mono-num">{u.studentId}</div>
+                          {u.studentId && (
+                            <div className="text-zinc-500 font-mono-num">{u.studentId}</div>
+                          )}
                         </td>
                         <td className="py-3 px-4">
                           <span
@@ -1207,27 +1209,32 @@ export const AdminDashboard: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-zinc-500 mb-1">
-                    Target Grade Level
+                    Target Class
                   </label>
                   <select
                     value={broadcastGrade}
                     onChange={(e) =>
                       setBroadcastGrade(
                         e.target.value as
+                          | 'All Classes'
                           | 'All Grades'
-                          | 'Freshman'
-                          | 'Sophomore'
-                          | 'Junior'
-                          | 'Senior'
+                          | 'S.1'
+                          | 'S.2'
+                          | 'S.3'
+                          | 'S.4'
+                          | 'S.5'
+                          | 'S.6'
                       )
                     }
                     className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm"
                   >
-                    <option value="All Grades">All Grades</option>
-                    <option value="Freshman">Freshman Only</option>
-                    <option value="Sophomore">Sophomore Only</option>
-                    <option value="Junior">Junior Only</option>
-                    <option value="Senior">Senior Only</option>
+                    <option value="All Classes">All Classes</option>
+                    <option value="S.1">S.1 Only</option>
+                    <option value="S.2">S.2 Only</option>
+                    <option value="S.3">S.3 Only</option>
+                    <option value="S.4">S.4 Only</option>
+                    <option value="S.5">S.5 Only</option>
+                    <option value="S.6">S.6 Only</option>
                   </select>
                 </div>
                 <div>
@@ -1834,7 +1841,8 @@ export const AdminDashboard: React.FC = () => {
                   @{inspectUser.username} · {inspectUser.email}
                 </div>
                 <div className="text-xs text-zinc-500 mt-0.5">
-                  {inspectUser.classYearLabel} · ID: {inspectUser.studentId}
+                  {inspectUser.classYearLabel}
+                  {inspectUser.studentId ? ` · ID: ${inspectUser.studentId}` : ''}
                 </div>
               </div>
             </div>
@@ -1966,7 +1974,7 @@ export const AdminDashboard: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-zinc-500 mb-1">Grade Level</label>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Class</label>
               <select
                 value={editForm.grade}
                 onChange={(e) =>
@@ -1974,10 +1982,12 @@ export const AdminDashboard: React.FC = () => {
                 }
                 className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm"
               >
-                <option value="Freshman">Freshman</option>
-                <option value="Sophomore">Sophomore</option>
-                <option value="Junior">Junior</option>
-                <option value="Senior">Senior</option>
+                <option value="S.1">S.1 (Senior 1)</option>
+                <option value="S.2">S.2 (Senior 2)</option>
+                <option value="S.3">S.3 (Senior 3)</option>
+                <option value="S.4">S.4 (Senior 4)</option>
+                <option value="S.5">S.5 (Senior 5)</option>
+                <option value="S.6">S.6 (Senior 6)</option>
                 <option value="Official Club">Official Club</option>
               </select>
             </div>
